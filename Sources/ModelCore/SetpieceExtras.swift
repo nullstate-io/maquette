@@ -18,6 +18,7 @@ public struct SetpieceExtras {
     public var version = 0
     public var title: String?
     public var rig = JSON(nil)
+    public var props = JSON(nil)               // grips and muzzle of each thing in hand
     public var zones: [String: [String]] = [:]
     public var damage: [String: DamagePart] = [:]
     public var assembly: [Step] = []
@@ -30,6 +31,7 @@ public struct SetpieceExtras {
         version = j["version"].int ?? 0
         title = j["title"].string
         rig = j["rig"]
+        props = j["props"].object != nil ? j["props"] : rig["props"]
         zones = (j["zones"].object ?? [:]).mapValues(\.strings).filter { !$0.value.isEmpty }
         for (k, d) in j["damage"].object ?? [:] {
             damage[k] = DamagePart(morph: d["morph"].string, morphIndex: d["morph"].int ?? (d["morph"].bool == true ? 0 : nil), wrecked: d["wrecked"].string)

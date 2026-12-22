@@ -149,7 +149,7 @@ public final class ModelScene {
         if let n = asset.nodes.firstIndex(where: { $0.name.lowercased().contains("muzzle") && $0.mesh < 0 }) { let w = world[n]; return (w.translation, w.rotation.act(V3(0, 0, 1))) }
         guard let q = activeProp, let p = parts.filter({ $0.prop == q }).max(by: { $0.bounds.radius < $1.bounds.radius }) else { return nil }
         let w = world[p.node], b = parts.filter { $0.prop == q }.reduce(into: Bounds()) { $0.add(asset.meshes[$1.mesh].bounds.transformed(w.inverse * world[$1.node])) }
-        if let m = asset.setpiece?.rig["props"][q]["muzzle"].v3?.fromPythonAxes { return (w.point(m), w.direction(V3(0, 0, 1)).unit) }
+        if let m = asset.setpiece?.props[q]["muzzle"].v3?.fromPythonAxes { return (w.point(m), w.direction(V3(0, 0, 1)).unit) }
         let s = b.size; var d = V3(); let ax = s.x > s.y && s.x > s.z ? 0 : s.y > s.z ? 1 : 2; d[ax] = 1
         // the grip sits near the origin, so the muzzle is the end farther from it
         if abs(b.lo[ax]) > abs(b.hi[ax]) { d = -d }

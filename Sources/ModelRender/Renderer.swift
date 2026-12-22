@@ -90,7 +90,7 @@ public final class Renderer {
         if u.floorPlane.w > 0 { e.setRenderPipelineState(pipes.floor); e.setFragmentBytes(&u, length: MemoryLayout<FrameU>.stride, index: 2); e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4) }
         draw(e, blended, model, D, &u, solid: pipes.meshBlend, cut: pipes.meshBlend, textures: .all)
         e.setCullMode(.none); e.setFragmentBytes(&u, length: MemoryLayout<FrameU>.stride, index: 2)
-        if u.lampPos.w > 0, !f.camera.parallel { e.setRenderPipelineState(pipes.beam); e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 48 * 6) }
+        if u.lampPos.w > 0, !f.camera.parallel, f.background == .look { e.setRenderPipelineState(pipes.beam); e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 48 * 6) }
         if u.flashPos.w > 0 { e.setRenderPipelineState(pipes.flash); e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4) }
         e.endEncoding()
 
@@ -195,7 +195,7 @@ public final class Renderer {
         if f.flash > 0, let g = s.muzzle { u.flashPos = V4(g.position, f.flash); u.flashDir = V4(g.direction, R * 0.13) }
         u.accent = V4(0.910, 0.486, 0.110, f.outline && !s.selected.isEmpty ? max(1.5, H / 720) : 0)
         u.bg0 = V4(Look.display(f.look.bg.0), f.background == .clear ? 1 : 0); u.bg1 = V4(Look.display(f.look.bg.1), f.look.contrast)
-        u.look = V4(f.detail, 0.16, 1 / Float(Self.shadowSize), W / H)
+        u.look = V4(f.detail, f.background == .look ? 0.16 : 0, 1 / Float(Self.shadowSize), W / H)
         return u
     }
 }

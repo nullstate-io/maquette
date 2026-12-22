@@ -18,9 +18,9 @@ struct InspectorView: View {
 struct TabRow: View {
     let tabs: [InspectorTab]; @Binding var tab: InspectorTab
     var body: some View {
-        HStack(spacing: 0) { ForEach(tabs, id: \.self) { t in let on = t == tab; if t != tabs.first { Spacer(minLength: 4) }
+        HStack(spacing: 0) { ForEach(tabs, id: \.self) { t in let on = t == tab; if t != tabs.first { if tabs.count > 3 { Spacer(minLength: 4) } else { Color.clear.frame(width: 20, height: 1) } }
             Button { tab = t } label: { VStack(spacing: 5) { Text(t.rawValue).font(.system(size: 12, weight: on ? .semibold : .medium)).foregroundStyle(on ? Color.braunInk : Color.braunMuted).fixedSize(); Rectangle().fill(on ? Color.braunAccent : .clear).frame(height: 2) }.fixedSize().padding(.top, 6).contentShape(Rectangle()) }
-                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) } }
+                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }; if tabs.count <= 3 { Spacer(minLength: 0) } }
         .overlay(alignment: .bottom) { Rectangle().fill(Color.braunSeam).frame(height: 1).zIndex(-1) }
     }
 }

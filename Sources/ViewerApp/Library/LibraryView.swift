@@ -71,7 +71,7 @@ struct LibrarySidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
                 row(.all, "All models")
-                if library.missing > 0 { row(.missing, "Missing files") }
+                if library.missing > 0 { row(.missing, "Missing files").contextMenu { Button("Remove all missing from the library") { library.removeMissing() } } }
                 head("Folders")
                 ForEach(library.data.folders, id: \.self) { f in row(.folder(f), title(f)).help(f).contextMenu {
                     Button("Show in Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: f)) }; Button("Stop watching") { library.removeFolder(f) } } }

@@ -10,7 +10,7 @@ final class RigTests: XCTestCase {
     /// 240 random solves from the suit's own rig.py: same joint rotations, end point within 0.1 mm.
     func testSolverMatchesThePythonRig() throws {
         let rig = try JSON(data: XCTUnwrap(Sample.data("rig.json"))), asset = try Sample.skeleton(rig), r = try XCTUnwrap(Rig.build(asset))
-        XCTAssertEqual(r.joints.count, 84); XCTAssertEqual(r.chains.count, 4); XCTAssertNotNil(r.look); XCTAssertEqual(r.helpers.count, 31)
+        XCTAssertEqual(r.joints.count, rig["joints"].list.count); XCTAssertEqual(r.chains.count, 4); XCTAssertNotNil(r.look); XCTAssertEqual(r.helpers.count, rig["helpers"].list.count)
         let cases = try JSON(data: XCTUnwrap(Sample.data("solver_vectors.json"))).list; XCTAssertEqual(cases.count, 240)
         var worst = 0.0
         for (i, c) in cases.enumerated() {
@@ -57,10 +57,20 @@ final class RigTests: XCTestCase {
         p.drag(.chain(0), to: V3(0.1, 0.35, 0.2)); s.update(); XCTAssertClose(s.world[c].translation, V3(0.1, 0.35, 0.2), 1e-4); XCTAssertGreaterThan(s.world[b].translation.z, 0.1, "knee goes forward")
     }
 
-    /// The rig agent's own vectors, once rig/ik_vectors.json is copied into Data.
+    /// The suit's published vectors (rig/ik_vectors.json with the rig.json of the same day): elbow and wrist where they should be to 0.1 mm, and the same joint turns.
     func testPublishedVectors() throws {
-        guard let d = Sample.data("ik_vectors.json") else { throw XCTSkip("rig/ik_vectors.json is not there yet") }
-        try PublishedVectors.check(try JSON(data: d), rig: try JSON(data: XCTUnwrap(Sample.data("rig.json"))))
+        let rig = try JSON(data: XCTUnwrap(Sample.data("rig.json"))), r = try XCTUnwrap(Rig.build(Sample.skeleton(rig)))
+        let cases = try JSON(data: XCTUnwrap(Sample.data("ik_vectors.json")))["cases"].list; XCTAssertEqual(cases.count, 80)
+        var worst = 0.0, turn = 0.0
+        for (i, c) in cases.enumerated() {
+            let ch = try XCTUnwrap(r.chains.first { $0.name == c["chain"].string }), pq = quat(c["parent_quat"])!, o = point(c["origin"])!, out = c["out"]
+            let s = ch.solve(parent: pq, origin: o, target: point(c["target"])!, pole: point(c["pole"]), end: quat(c["end_quat"]))
+            let u = SIMD3<Double>(ch.joints[1].pivot - ch.joints[0].pivot), f = SIMD3<Double>(ch.joints[2].pivot - ch.joints[1].pivot)
+            let mid = o + (pq * s.q1).act(u), end = mid + (pq * s.q1 * s.q2).act(f)
+            for (x, y) in [(mid, point(out["mid"])!), (end, point(out["end"])!)] { let e = simd_length(x - y); worst = max(worst, e); XCTAssertLessThan(e, 1e-4, "case \(i) \(ch.name)") }
+            XCTAssertEqual(s.miss, out["miss"].double!, accuracy: 1e-4)
+            for (x, y) in [(Optional(s.q1), quat(out["q1"])), (Optional(s.q2), quat(out["q2"])), (s.q3, quat(out["q3"]))] { XCTAssertEqual(x == nil, y == nil, "case \(i)"); if let x, let y { let d = 2 * acos(min(1, abs(simd_dot(x.vector, y.vector)))) * 180 / .pi; turn = max(turn, d); XCTAssertLessThan(d, 0.02, "case \(i) \(ch.name)") } }
+        }
+        print("IK against rig.py's published vectors: worst \(worst * 1000) mm, \(turn) degrees")
     }
 }
-enum PublishedVectors { static func check(_ v: JSON, rig: JSON) throws { XCTFail("format not wired up yet") } }

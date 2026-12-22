@@ -13,7 +13,7 @@ struct RigOverlay: View {
             func at(_ w: V3) -> CGPoint? { cam.project(w, aspect: a, radius: R).map { CGPoint(x: CGFloat($0.x) * size.width, y: CGFloat($0.y) * size.height) } }
             if session.showsSkeleton {
                 let nodes = Set(p.rig.joints.map(\.node))
-                for j in p.rig.joints {
+                for j in p.rig.joints where !["helper", "socket", "attach"].contains(j.kind) {
                     guard let e = at(s.world[j.node].translation) else { continue }
                     var up = s.asset.nodes[j.node].parent; while up >= 0, !nodes.contains(up) { up = s.asset.nodes[up].parent }
                     if up >= 0, let b = at(s.world[up].translation) { var l = Path(); l.move(to: b); l.addLine(to: e); g.stroke(l, with: .color(.black.opacity(0.55)), lineWidth: 3.5); g.stroke(l, with: .color(.white.opacity(0.9)), lineWidth: 1.5) }

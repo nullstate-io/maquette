@@ -7,7 +7,7 @@ public enum ModelLoader {
     public static func load(_ url: URL) throws -> ModelAsset {
         guard FileManager.default.fileExists(atPath: url.path) else { throw LoadError.unreadable("it is missing") }
         switch url.pathExtension.lowercased() {
-        case "glb", "gltf": return try GLTFLoader.load(url)
+        case "glb", "gltf": let m = try GLTFLoader.load(url); try PropFiles.attach(to: m, beside: url); return m
         case let e where extensions.contains(e): return try ModelIOLoader.load(url)
         default: throw LoadError.needs("the .\(url.pathExtension) format")
         }

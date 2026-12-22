@@ -80,4 +80,20 @@ final class LoaderTests: XCTestCase {
         """
         let m = try GLTFLoader.load(Data(j.utf8)); XCTAssertEqual(m.triangleCount, 2); XCTAssertEqual(m.restBounds.hi.x, 5)
     }
+
+    /// A rifle that ships beside the suit ends up in its hand, where props.<name>.in_socket says.
+    func testPropBesideTheFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: dir) }
+        func triangle(_ w: GLBWriter) { w.meshes = [["primitives": [["attributes": ["POSITION": w.vectors([V3(), V3(1, 0, 0), V3(0, 1, 0)])]]]]] }
+        let suit = GLBWriter(); triangle(suit); let h = 0.7071068
+        let root = suit.node("suit", ["extras": ["setpiece": ["version": 2, "props": ["rifle": ["hand": "right", "in_socket": ["pos": [0.1, -0.2, 0.3], "quat": [h, 0, 0, h]]]]]]])
+        _ = suit.node("body", parent: root, ["mesh": 0]); _ = suit.node("socket_grip_right", parent: root, at: V3(1, 2, 3))
+        let gun = GLBWriter(); triangle(gun); _ = gun.node("prop_rifle_barrel", ["mesh": 0])
+        let u = dir.appendingPathComponent("suit.glb"); try suit.data().write(to: u); XCTAssertEqual(ModelScene(try ModelLoader.load(u)).props, [])
+        try gun.data().write(to: dir.appendingPathComponent("rifle.glb"))
+        let s = ModelScene(try ModelLoader.load(u)); XCTAssertEqual(s.props, ["rifle"]); XCTAssertEqual(s.items.count, 1); s.showProp = "rifle"; s.update(); XCTAssertEqual(s.items.count, 2)
+        let w = s.world[try XCTUnwrap(s.asset.nodeByName["prop_rifle_barrel"])]
+        XCTAssertClose(w.translation, V3(1.1, 2.3, 3.2), 1e-5); XCTAssertClose(w.direction(V3(0, 0, 1)), V3(0, -1, 0), 1e-5)
+        try Data([1, 2, 3]).write(to: dir.appendingPathComponent("rifle.glb")); XCTAssertEqual(try ModelLoader.load(u).notes.count, 1)
+    }
 }

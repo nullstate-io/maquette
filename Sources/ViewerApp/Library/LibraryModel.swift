@@ -59,6 +59,7 @@ import Observation
         if n > 0 { refresh() }; return n
     }
     func remove(_ e: LibraryEntry) { edit { d in d.entries.removeAll { $0.id == e.id }; d.removed.insert(e.path) }; thumbs[e.id] = nil }
+    func removeMissing() { edit { $0.entries.removeAll(where: \.missing) }; place = .all }
     func removeFolder(_ f: String) { edit { d in d.folders.removeAll { $0 == f }; d.entries.removeAll { $0.folder == f && $0.tags.isEmpty } }; if place == .folder(f) { place = .all }; watch() }
     func dismiss(_ f: String) { edit { $0.dismissed.insert(f) } }
     func setTags(_ e: LibraryEntry, _ t: [String]) { edit { d in if let i = d.entries.firstIndex(where: { $0.id == e.id }) { d.entries[i].tags = t } }; if case .tag(let x) = place, !tags.contains(x) { place = .all } }

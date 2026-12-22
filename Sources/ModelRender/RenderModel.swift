@@ -51,11 +51,13 @@ public final class RenderModel {
         notes = keys.enumerated().filter { made[$0.offset] == nil }.map { "Texture \(a.images[$0.element.image].name) can't be read." }
         textureBytes = made.reduce(0) { $0 + ($1?.allocatedSize ?? 0) }
 
+        // a lamp is a glowing material called so, or the glowing material of a part called so
+        let onLamps = Set(scene.parts.filter { $0.name.lowercased().hasSuffix("lamp") }.flatMap { table[$0.mesh].map(\.material) })
         let list = a.materials + [Material()]; var out: [Look] = []
         let materials = try buffer(list.count * Self.stride, "materials"); self.materials = materials
         for (i, m) in list.enumerated() {
             var u = MaterialU(), f: UInt32 = 0, sets: UInt32 = 0, tex: [MTLTexture?] = []
-            let lamp = m.emissive.max() > 0 && (m.name.lowercased().contains("lamp") || m.name.lowercased().contains("light"))
+            let lamp = m.emissive.max() > 0 && (m.name.lowercased().contains("lamp") || m.name.lowercased().contains("light") || onLamps.contains(i))
             u.base = m.baseColor; u.emissive = V4(m.emissive, lamp ? 1 : 0); u.surface = V4(m.metallic, m.roughness, m.normalScale, m.occlusionStrength); u.alpha.x = m.cutoff
             for (k, (r, srgb)) in [(m.baseTexture, true), (m.mrTexture, false), (m.normalTexture, false), (m.occlusionTexture, false), (m.emissiveTexture, true)].enumerated() {
                 let t = r.flatMap { find[Key(image: $0.image, srgb: srgb)] ?? nil }; tex.append(t)
@@ -70,7 +72,7 @@ public final class RenderModel {
             out.append(Look(flags: f, textures: tex, doubleSided: m.doubleSided || i == list.count - 1, blend: m.alpha == .blend, lamp: lamp))
         }
         looks = out
-        lampParts = scene.parts.filter { p in p.wreckOf == nil && table[p.mesh].contains { out[$0.material].lamp } }.map(\.id)
+        lampParts = scene.parts.filter { p in p.wreckOf == nil && table[p.mesh].contains { out[$0.material].lamp } && (!onLamps.contains(table[p.mesh][0].material) || p.name.lowercased().hasSuffix("lamp")) }.map(\.id)
         hasBareMaterials = zip(a.materials, out).contains { $1.flags & 7 == 0 && !$0.unlit }
     }
     static let stride = 256

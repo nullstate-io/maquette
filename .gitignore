@@ -1,0 +1,7 @@
+.build/
+build/
+*.app
+*.glb
+*.mp4
+.DS_Store
+.env*

@@ -51,7 +51,7 @@ import SwiftUI
         s.turntable = false; scene.player.playing = false; s.poseChanged = false; s.goal = s.frame.camera; var n = 0; while v.draw(1 / 60), n < 500 { n += 1 }; print("BENCH rests after \(n) still frames")
         let id: Int? = await withCheckedContinuation { k in v.pick(NSPoint(x: 1920, y: 1000)) { k.resume(returning: $0) } }; print("BENCH middle of the picture: \(id.map { scene.parts[$0].title } ?? "nothing")")
         for clear in [false, true] { print("BENCH saved \(s.screenshot(clear: clear)?.path ?? "nothing")") }
-        print("BENCH saved \(await s.film(.turntable, seconds: 2)?.path ?? "nothing")"); if scene.assembly != nil { print("BENCH saved \(await s.film(.assembly)?.path ?? "nothing")") }
+        print("BENCH saved \(await s.film(.turntable, seconds: 2)?.path ?? "nothing")"); if scene.assembly != nil { print("BENCH saved \(await s.film(.assembly, seconds: 2)?.path ?? "nothing")") }
     }
 
     private static func wait(_ seconds: Double, _ done: () -> Bool) async throws { let end = Date().addingTimeInterval(seconds); while !done() { if Date() > end { throw LoadError.unreadable("it took too long") }; try await Task.sleep(for: .milliseconds(50)) } }

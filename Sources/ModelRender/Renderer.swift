@@ -16,6 +16,8 @@ public final class Renderer {
     private let gate = DispatchSemaphore(value: inFlight)
     public private(set) var gpuTime: Double = 0
     private let lock = NSLock()
+    private struct ShadowKey: Equatable { var scene: ObjectIdentifier, model: ObjectIdentifier, update: Int, look: String }
+    private var shadowKey: ShadowKey?           // what the shadow maps show: turning the camera alone keeps them
 
     public init(device d: MTLDevice? = MTLCreateSystemDefaultDevice()) throws {
         guard let d, let q = d.makeCommandQueue() else { throw LoadError.unreadable("this Mac has no Metal graphics") }
@@ -62,8 +64,9 @@ public final class Renderer {
         let opaque = draws.filter { !$0.blend }, blended = draws.filter(\.blend).sorted { $0.depth > $1.depth }
 
         // shadows: three lights, and while averaging a fourth that samples the sky
-        let maps = f.sample >= 0 ? 4 : 3
-        for l in 0..<maps {
+        let key = f.sample >= 0 ? nil : ShadowKey(scene: ObjectIdentifier(scene), model: ObjectIdentifier(model), update: scene.updates, look: f.look.id), fresh = key != nil && key == shadowKey
+        shadowKey = key
+        for l in 0..<(fresh ? 0 : f.sample >= 0 ? 4 : 3) {
             let p = MTLRenderPassDescriptor(); p.depthAttachment.texture = shadow; p.depthAttachment.slice = l; p.depthAttachment.loadAction = .clear; p.depthAttachment.clearDepth = 1; p.depthAttachment.storeAction = .store
             let e = cb.makeRenderCommandEncoder(descriptor: p)!; e.label = "shadow \(l)"; e.setDepthStencilState(depthShadow); e.setDepthBias(1, slopeScale: 1.6, clamp: 0.01); e.setCullMode(.none)
             var vp = withUnsafeBytes(of: &u.lightVP) { $0.bindMemory(to: M4.self)[l] }; e.setVertexBytes(&vp, length: 64, index: 2)

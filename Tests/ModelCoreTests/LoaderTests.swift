@@ -94,6 +94,7 @@ final class LoaderTests: XCTestCase {
         let s = ModelScene(try ModelLoader.load(u)); XCTAssertEqual(s.props, ["rifle"]); XCTAssertEqual(s.items.count, 1); s.showProp = "rifle"; s.update(); XCTAssertEqual(s.items.count, 2)
         let w = s.world[try XCTUnwrap(s.asset.nodeByName["prop_rifle_barrel"])]
         XCTAssertClose(w.translation, V3(1.1, 2.3, 3.2), 1e-5); XCTAssertClose(w.direction(V3(0, 0, 1)), V3(0, -1, 0), 1e-5)
+        let alone = ModelScene(try ModelLoader.load(dir.appendingPathComponent("rifle.glb"))); XCTAssertEqual(alone.props, []); XCTAssertEqual(alone.items.count, 1)
         try Data([1, 2, 3]).write(to: dir.appendingPathComponent("rifle.glb")); XCTAssertEqual(try ModelLoader.load(u).notes.count, 1)
     }
 }

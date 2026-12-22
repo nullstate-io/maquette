@@ -11,7 +11,7 @@ struct ModelCard: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack {
                 Color.braunWell
-                if let image { Image(nsImage: image).resizable().scaledToFit().padding(6).opacity(entry.missing ? 0.25 : 1) }
+                if let image { Image(nsImage: image).resizable().scaledToFit().padding(6).opacity(entry.missing ? 0.08 : 1) }
                 else if library.undrawable.contains(entry.id) { note("No picture", "The model couldn't be drawn. Open it to see why.") } else if entry.problem == nil, !entry.missing { ProgressView().controlSize(.small) }
                 if entry.missing { note("File is missing", "It was at \((entry.path as NSString).abbreviatingWithTildeInPath)") } else if let p = entry.problem { note("Can't be read", p) }
             }.aspectRatio(4 / 3, contentMode: .fit).clipped()

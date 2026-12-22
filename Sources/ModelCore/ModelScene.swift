@@ -41,6 +41,7 @@ public final class ModelScene {
     public private(set) var jointMatrices: [M4] = []
     public private(set) var skinOffsets: [Int] = []
     public private(set) var items: [DrawItem] = []
+    public private(set) var updates = 0        // counts calls to update(), so the renderer knows what it can keep
 
     public init(_ a: ModelAsset) {
         let list = PartList.build(a)
@@ -63,6 +64,7 @@ public final class ModelScene {
 
     /// Works out the pose and what to draw.
     public func update() {
+        updates += 1
         var (l, weights) = player.pose()
         world = poser?.apply(&l) ?? asset.worldMatrices(l)
         local = l

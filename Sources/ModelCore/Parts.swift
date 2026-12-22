@@ -68,6 +68,8 @@ public enum PartList {
         let areas = m.setpiece?.areas ?? [:]
         let heads = Dictionary(grouping: parts.filter { $0.wreckOf == nil }) { $0.base.split(separator: "_").first.map(String.init) ?? "" }
         let byName = parts.count >= 12 && heads.count >= 2 && heads.count * 3 <= parts.count
+        // a rifle on its own is the model, not something in a hand
+        if parts.allSatisfy({ $0.prop != nil }) { for i in parts.indices { parts[i].prop = nil } }
         for i in parts.indices {
             let h = parts[i].base.split(separator: "_").first.map(String.init) ?? ""
             if parts[i].prop != nil { parts[i].group = "Props" }

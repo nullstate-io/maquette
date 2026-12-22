@@ -23,7 +23,7 @@ final class RenderTests: XCTestCase {
         guard let T = r.targets(3840, 2160), let out = r.output(3840, 2160) else { return XCTFail("no targets") }
         var gpu: [Double] = [], cpu: [Double] = []
         for i in 0..<90 { try autoreleasepool {
-            f.camera.azimuth += 1; let t = CFAbsoluteTimeGetCurrent(); if animate { s.player.advance(1 / 60) }; s.update(); let cb = try XCTUnwrap(r.queue.makeCommandBuffer()); r.encode(cb, s, m, f, T, output: out); cb.commit(); let done = CFAbsoluteTimeGetCurrent(); cb.waitUntilCompleted()
+            f.camera.azimuth += 1; let t = CFAbsoluteTimeGetCurrent(); if animate { s.player.advance(1 / 60); s.update() }; let cb = try XCTUnwrap(r.queue.makeCommandBuffer()); r.encode(cb, s, m, f, T, output: out); cb.commit(); let done = CFAbsoluteTimeGetCurrent(); cb.waitUntilCompleted()
             XCTAssertNil(cb.error); if i > 20 { gpu.append((cb.gpuEndTime - cb.gpuStartTime) * 1000); cpu.append((done - t) * 1000) } } }
         gpu.sort(); cpu.sort(); print("\(name): gpu \(String(format: "%.1f ms median, %.1f ms worst; cpu %.1f ms ", gpu[gpu.count / 2], gpu.last!, cpu[cpu.count / 2])), \(s.asset.triangleCount) triangles")
         XCTAssertLessThan(gpu[gpu.count / 2], 16.7)
@@ -39,5 +39,13 @@ final class RenderTests: XCTestCase {
     func testTimeOfAMovingFigure() throws {
         let s = ModelScene(try GLTFLoader.load(TestFigure.data(detail: 90, textureSize: 2048))), m = try Self.renderer.load(s); if let c = s.player.listed.first(where: { $0.loops }) { s.player.play(c.id) }
         try time(s, m, "figure 4K", animate: true)
+    }
+
+    /// Shadows kept from the frame before must be the same as fresh ones, and go when something moves.
+    func testKeptShadowsAreRight() throws {
+        let (r, s, m) = (Self.renderer, Self.scene, Self.model); var f = Frame(); f.camera.fit(s.homeBounds, aspect: 1.5); s.update()
+        func shot() throws -> Data { try XCTUnwrap(ImageTools.png(r.image(s, m, f, width: 600, height: 400, samples: 0))) }
+        let a = try shot(), kept = try shot(); XCTAssertEqual(a, kept)
+        s.explode = 1; s.setExplodeOffsets(s.makeExplodeOffsets()); s.update(); XCTAssertNotEqual(try shot(), a); s.explode = 0; s.update(); XCTAssertEqual(try shot(), a)
     }
 }

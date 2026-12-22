@@ -124,7 +124,7 @@ final class ModelNSView: NSView {
         let m = NSMenu(), s = session, ids = s.selected
         m.addItem(NSMenuItem.header(ids.count == 1 ? s.scene!.parts[id].title : "\(ids.count) parts"))
         m.add("Focus") { s.focus(ids) }; m.add("Isolate") { s.isolate(ids) }; m.add("Hide") { s.toggleHidden(ids) }; m.add("Show All") { s.showAll() }
-        if s.scene!.parts[id].takesDamage { m.addItem(.separator()); for d in DamageState.allCases { m.add(d.title, on: s.scene!.damage[id] == d) { s.setDamage(Array(ids), d) } } }
+        if s.scene!.parts[id].takesDamage { m.addItem(.separator()); for d in s.scene!.damage.states { m.add(d.title, on: s.scene!.damage[id] == d) { s.setDamage(Array(ids), d) } } }
         return m
     }
 

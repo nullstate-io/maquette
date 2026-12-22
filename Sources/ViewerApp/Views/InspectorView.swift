@@ -58,7 +58,7 @@ struct ViewTab: View {
                 }.buttonStyle(BraunCapButtonStyle()).disabled(session.recording != nil)
             }
             if let a = session.scene?.asset { Section("Model") {
-                Named("Triangles", a.triangleCount.formatted()); Named("Parts", "\(session.scene!.visibleParts.count)"); Named("Materials", "\(a.materials.count)")
+                Named("Triangles", session.scene!.ownParts.reduce(0) { $0 + $1.triangles }.formatted()); Named("Parts", "\(session.scene!.ownParts.count)"); Named("Materials", "\(a.materials.count)")
                 if !a.images.isEmpty { Named("Textures", "\(a.images.count), \(Say.bytes(Int64(session.model?.textureBytes ?? 0)))") }
                 let s = session.scene!.homeBounds.size; Named("Size", String(format: "%.2f × %.2f × %.2f m", s.x, s.y, s.z))
                 ForEach(Array(Set(a.notes + (session.model?.notes ?? []))).sorted(), id: \.self) { Text($0).font(.system(size: 12)).foregroundStyle(Color.braunFault) }

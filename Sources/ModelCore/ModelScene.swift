@@ -25,7 +25,9 @@ public final class ModelScene {
     public let helmetNode: Int?
     public var damage: Damage
     public private(set) var explodeOffsets: [V3]?
-    /// Per state, the material that stands in for a part's own: "<set>_worn" when worn, else "<set>_damaged".
+    /// What each damage state does, from the file's own table when it has one.
+    public let looks: [DamageState: SetpieceExtras.StateLook]
+    /// Per state, the material that stands in for a part's own: "<set>_worn", "<set>_damaged".
     public let damagedMaterials: [DamageState: [Int: Int]]
     public func material(_ m: Int, _ d: DamageState) -> Int { damagedMaterials[d]?[m] ?? m }
 
@@ -48,18 +50,21 @@ public final class ModelScene {
     public init(_ a: ModelAsset) {
         let list = PartList.build(a)
         asset = a; parts = list; player = Player(a); poser = Rig.build(a).map { RigPoser(a, $0) }
-        assembly = Assembly(a, list); damage = Damage(list)
+        assembly = Assembly(a, list); looks = a.setpiece.flatMap { $0.states.isEmpty ? nil : $0.states } ?? SetpieceExtras.StateLook.usual
+        damage = Damage(list, states: DamageState.allCases.filter { [looks] d in d == .intact || looks[d] != nil || (d == .gone && looks[.wrecked] != nil) })
         helmetNode = a.setpiece?.helmet.flatMap { a.nodeByName[$0] }.flatMap { n in list.contains { $0.inHelmet } ? n : nil }
         let names = Dictionary(a.materials.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { x, _ in x })
         func twins(_ ends: [String]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: a.materials.enumerated().compactMap { i, m in ends.lazy.compactMap { names[m.name + $0] }.first.map { (i, $0) } }) }
-        let hurt = twins(["_damaged"]); damagedMaterials = [.worn: twins(["_worn", "_damaged"]), .dented: hurt, .wrecked: hurt]
+        damagedMaterials = looks.mapValues { $0.material.isEmpty ? [:] : twins([$0.material, "_damaged"]) }   // older files have no "_worn"
         hidden = Set(list.filter { $0.wreckOf == nil && a.nodes[$0.node].hidden }.map(\.id))
         world = a.restWorld; local = a.nodes.map(\.rest)
         update()
     }
 
     public var visibleParts: [Part] { parts.filter { $0.wreckOf == nil } }
-    public var canExplode: Bool { visibleParts.filter { $0.prop == nil }.count > 1 }
+    /// The model itself: no wrecked stand-ins, nothing it holds.
+    public var ownParts: [Part] { parts.filter { $0.wreckOf == nil && $0.prop == nil } }
+    public var canExplode: Bool { ownParts.count > 1 }
     public var props: [String] { Array(Set(parts.compactMap(\.prop))).sorted() }
     /// Slow for big models, so the viewer calls it off the main thread.
     public func makeExplodeOffsets() -> [V3] { Explode.offsets(asset, parts) }
@@ -86,8 +91,8 @@ public final class ModelScene {
             if presence <= 0.001 { continue }
             let owner = p.wreckOf.map { $0 } ?? p.id
             if owner < 0 { continue }
-            let state = damage[owner]
-            if p.wreckOf != nil ? state != .wrecked : (state == .gone || (state == .wrecked && p.wreck != nil)) { continue }
+            let state = damage[owner], look = looks[state], wrecked = look?.wrecked == true
+            if p.wreckOf != nil ? !wrecked : (state == .gone || (wrecked && p.wreck != nil)) { continue }
             if hidden.contains(owner) { continue }
             let outside = !isolated.isEmpty && !isolated.contains(owner)
             if outside && !ghostRest { continue }
@@ -103,9 +108,9 @@ public final class ModelScene {
             item.model = skinned ? o : world[p.node] * rest.inverse * o * rest
             if p.inHelmet, let lift { item.model = lift * item.model }
             item.weights = weights[p.node] ?? (node.weights.isEmpty ? asset.meshes[p.mesh].morphWeights : node.weights)
-            if state.rawValue >= DamageState.worn.rawValue, p.wreckOf == nil {
+            if state != .intact, p.wreckOf == nil {
                 item.damage = state
-                if state == .dented || state == .wrecked, let m = p.morph, item.weights.indices.contains(m) { item.weights[m] = 1 }
+                if let d = look?.dent, d > 0 { for m in p.dents where item.weights.indices.contains(m) { item.weights[m] = d } }
             }
             item.dissolve = max(item.dissolve, 1 - presence)
             item.ghost = outside ? 1 : 0

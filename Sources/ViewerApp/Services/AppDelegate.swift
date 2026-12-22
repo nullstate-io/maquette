@@ -4,7 +4,7 @@ import ModelCore
 import ModelRender
 import SwiftUI
 
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     var state: AppState!, window: NSWindow!
     private var waiting: [URL] = []
 
@@ -12,7 +12,7 @@ import SwiftUI
         Self.registerFont(); state = AppState(); NSApp.appearance = state.theme.appearance
         if Capture.isOn { Capture.run(state); return }
         NSApp.mainMenu = MainMenu.make(state); makeWindow(); state.library.start()
-        window.makeKeyAndOrderFront(nil); NSApp.activate()
+        show()
         waiting.forEach(open); waiting = []
     }
     private func makeWindow() {
@@ -21,8 +21,10 @@ import SwiftUI
         let h = NSHostingView(rootView: RootView(app: state)); w.contentView = h; BraunWindowChrome.configure(w, hostingView: h)
         w.center(); w.setFrameAutosaveName("main"); window = w
     }
+    /// The one place that puts the window on the screen. Tests replace it.
+    func show() { window.makeKeyAndOrderFront(nil); NSApp.activate() }
     /// Finder's "Open With" and files dropped on the icon.
-    func application(_ a: NSApplication, open urls: [URL]) { if window == nil { waiting += urls } else { urls.forEach(open); window.makeKeyAndOrderFront(nil) } }
+    func application(_ a: NSApplication, open urls: [URL]) { if window == nil { waiting += urls } else { urls.forEach(open); show() } }
     private func open(_ u: URL) { if u.hasDirectoryPath { state.library.add([u]) } else { state.open(u) } }
     func applicationDidBecomeActive(_ n: Notification) { state?.library.refresh() }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }

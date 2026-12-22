@@ -65,6 +65,8 @@ public struct Rig {
     }
 
     private static func label(_ s: String) -> String {
+        let t = s.lowercased().replacingOccurrences(of: " ", with: "_"), names = ["thumb": "Thumb", "finger1": "Index finger", "finger2": "Middle finger", "finger3": "Ring finger", "finger4": "Little finger"], bones = ["base": "root", "prox": "base", "mid": "middle", "tip": "tip"]
+        let w = t.split(separator: "_").map(String.init); if w.count == 3, let f = names[w[0]], let b = bones[w[1]] { return "\(f) \(b), \(w[2])" }
         for side in [" left", " right"] where s.hasSuffix(side) { return Naming.pretty(String(s.dropLast(side.count))) + "," + side }
         return Naming.pretty(s)
     }

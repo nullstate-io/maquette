@@ -10,7 +10,7 @@ A native Mac viewer for 3D models, with a library. Swift, SwiftUI and its own Me
 ## Build
 
     scripts/make-app.sh [folder]     # Release, ad hoc signed, into ~/work/scratch/maquette by default
-    swift test -c release
+    swift test
 
 Needs Xcode 27 or later command line tools. Shaders are compiled at launch, so the separate Metal toolchain is not needed.
 

@@ -41,8 +41,12 @@ public struct ModelFacts: Codable, Equatable, Sendable {
         let acc = j["accessors"], tri = j["meshes"].list.map { m in m["primitives"].list.reduce(0) { s, p in
             let n = acc[p["indices"].int ?? p["attributes"]["POSITION"].int ?? -1]["count"].int ?? 0
             return s + ((p["mode"].int ?? 4) == 4 ? n / 3 : max(0, n - 2)) } }
-        for n in j["nodes"].list { if let m = n["mesh"].int, tri.indices.contains(m) { o.parts += 1; o.triangles += tri[m] }
+        // Counted as in the viewer: no wrecked twins, no props, unless props are all there is.
+        var held = (parts: 0, triangles: 0)
+        for n in j["nodes"].list { if let m = n["mesh"].int, tri.indices.contains(m), case let name = n["name"].string ?? "", !name.contains("__wrecked") {
+                if name.hasPrefix("prop_") { held.parts += 1; held.triangles += tri[m] } else { o.parts += 1; o.triangles += tri[m] } }
             if n["extras"]["setpiece"].exists { o.isSetpiece = true; o.title = n["extras"]["setpiece"]["title"].string } }
+        if o.parts == 0 { (o.parts, o.triangles) = held }
         o.clips = j["animations"].list.count; o.materials = j["materials"].list.count; o.textures = j["images"].list.count
         return o
     }

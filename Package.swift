@@ -15,6 +15,8 @@ let package = Package(
         .target(name: "Fixtures", dependencies: ["ModelCore"], swiftSettings: v5),
         .executableTarget(name: "ViewerApp", dependencies: ["ModelCore", "ModelRender", "Fixtures"], swiftSettings: v5),
         .testTarget(name: "ModelCoreTests", dependencies: ["ModelCore", "Fixtures"], resources: [.copy("Data")], swiftSettings: v5),
+        // Mouse, keys, drops, open-file and folder watching, in a window that is never put on the screen.
+        .testTarget(name: "ViewerAppTests", dependencies: ["ViewerApp", "ModelCore", "ModelRender", "Fixtures"], swiftSettings: v5),
         .testTarget(name: "ModelRenderTests", dependencies: ["ModelCore", "ModelRender", "Fixtures"], swiftSettings: v5),
     ]
 )

@@ -10,8 +10,10 @@ public struct Damage {
     public private(set) var state: [Int: DamageState] = [:]
     public let zones: [(name: String, title: String, parts: [Int])]
     public let parts: [Int]
+    public let states: [DamageState]           // the ones this model can show, mildest first
 
-    public init(_ all: [Part]) {
+    public init(_ all: [Part], states s: [DamageState] = DamageState.allCases) {
+        states = s
         let live = all.filter { $0.takesDamage && $0.wreckOf == nil }
         parts = live.map(\.id)
         let order = ["helmet", "chest", "back", "backpack", "shoulder_l", "shoulder_r", "forearm_l", "forearm_r", "pelvis", "thigh_l", "thigh_r", "shin_l", "shin_r", "boot_l", "boot_r"]
@@ -28,7 +30,9 @@ public struct Damage {
     public var available: Bool { !parts.isEmpty }
     public var isClean: Bool { state.isEmpty }
     public subscript(_ part: Int) -> DamageState { state[part] ?? .intact }
-    public mutating func set(_ parts: [Int], _ s: DamageState) { for p in parts where self.parts.contains(p) { state[p] = s == .intact ? nil : s } }
+    public mutating func set(_ parts: [Int], _ s: DamageState) { let s = states.last { $0.rawValue <= s.rawValue } ?? .intact; for p in parts where self.parts.contains(p) { state[p] = s == .intact ? nil : s } }
+    /// One step further, and from the last one back to intact.
+    public func next(_ s: DamageState) -> DamageState { states.first { $0.rawValue > s.rawValue } ?? .intact }
     /// The zone's state is its worst part's.
     public func zoneState(_ i: Int) -> DamageState { zones[i].parts.map { self[$0] }.max { $0.rawValue < $1.rawValue } ?? .intact }
     public mutating func reset() { state = [:] }
@@ -37,7 +41,7 @@ public struct Damage {
     public mutating func setAll(_ amount: Float, seed: UInt64 = 1) {
         state = [:]
         guard amount > 0 else { return }
-        for p in parts { var r = SeededRandom(seed &+ UInt64(p) &* 977); let bias = Float.random(in: -0.22...0.22, using: &r); set([p], DamageState(rawValue: Int((clamp(amount * 1.0 + bias * amount * (1 - amount) * 4) * 4).rounded()))!) }
+        for p in parts { var r = SeededRandom(seed &+ UInt64(p) &* 977); let bias = Float.random(in: -0.22...0.22, using: &r); set([p], states[Int((clamp(amount + bias * amount * (1 - amount) * 4) * Float(states.count - 1)).rounded())]) }
     }
 
     /// Battle damage: a few zones took the hits, the rest is scuffed.

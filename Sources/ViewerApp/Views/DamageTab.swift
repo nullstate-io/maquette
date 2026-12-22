@@ -14,23 +14,23 @@ struct DamageTab: View {
                     CapSlider("Damage all", value: Binding(get: { session.damageAmount }, set: { session.damageAll($0) }))
                     HStack(spacing: 6) { Button("Random battle damage") { session.battleDamage() }.buttonStyle(BraunCapButtonStyle(isPrimary: true)); Button("Repair") { session.repair() }.buttonStyle(BraunCapButtonStyle()).disabled(s.damage.isClean) }
                 }
-                Section("By area") {
+                if !s.damage.zones.isEmpty { Section("By area") {
                     if BodyDiagram.fits(s.damage) { BodyDiagram(damage: s.damage, picked: $zone) { hit($0, s) }.frame(height: 250); legend }
                     let rest = s.damage.zones.indices.filter { !BodyDiagram.knows(s.damage.zones[$0].name) || !BodyDiagram.fits(s.damage) }
                     if !rest.isEmpty { ChoiceRow(items: rest.map { ($0, s.damage.zones[$0].title) }, on: zone) { zone = $0 } }
                     if let z = zone, s.damage.zones.indices.contains(z) { states(s.damage.zones[z].title, s.damage.zones[z].parts, s.damage.zoneState(z)) }
-                }
+                } }
                 let picked = s.selected.filter { s.parts[$0].takesDamage }.sorted()
                 if !picked.isEmpty { Section(picked.count == 1 ? "Picked plate" : "Picked plates") { states(picked.count == 1 ? s.parts[picked[0]].title : "\(picked.count) plates", picked, picked.map { s.damage[$0] }.max { $0.rawValue < $1.rawValue }!) } }
                 else { Text("Click a plate in the picture to damage it one step further.").font(.system(size: 12)).foregroundStyle(Color.braunMuted) }
             }
         }
     }
-    private func hit(_ z: Int, _ s: ModelScene) { if zone == z { session.setDamage(s.damage.zones[z].parts, DamageState(rawValue: (s.damage.zoneState(z).rawValue + 1) % 5)!) } else { zone = z } }
+    private func hit(_ z: Int, _ s: ModelScene) { if zone == z { session.setDamage(s.damage.zones[z].parts, s.damage.next(s.damage.zoneState(z))) } else { zone = z } }
     private func states(_ t: String, _ parts: [Int], _ now: DamageState) -> some View {
-        VStack(alignment: .leading, spacing: 5) { Text(t).font(BraunFont.ui).foregroundStyle(Color.braunInk); ChoiceRow(items: DamageState.allCases.map { ($0, $0.title) }, on: now) { session.setDamage(parts, $0) } }
+        VStack(alignment: .leading, spacing: 5) { Text(t).font(BraunFont.ui).foregroundStyle(Color.braunInk); ChoiceRow(items: (session.scene?.damage.states ?? []).map { ($0, $0.title) }, on: now) { session.setDamage(parts, $0) } }
     }
-    private var legend: some View { Flow(spacing: 8) { ForEach(DamageState.allCases, id: \.self) { d in HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(BodyDiagram.fill(d)).overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.braunMuted, style: StrokeStyle(lineWidth: 1, dash: d == .gone ? [2, 2] : []))).frame(width: 11, height: 11); Text(d.title).font(.system(size: 12)).foregroundStyle(Color.braunMuted) } } } }
+    private var legend: some View { Flow(spacing: 8) { ForEach(session.scene?.damage.states ?? [], id: \.self) { d in HStack(spacing: 4) { RoundedRectangle(cornerRadius: 2).fill(BodyDiagram.fill(d)).overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.braunMuted, style: StrokeStyle(lineWidth: 1, dash: d == .gone ? [2, 2] : []))).frame(width: 11, height: 11); Text(d.title).font(.system(size: 12)).foregroundStyle(Color.braunMuted) } } } }
 }
 
 /// Front and back of a figure in plates. Seen from the front, the wearer's left is on the right.

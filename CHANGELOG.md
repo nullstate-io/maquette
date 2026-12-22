@@ -1,4 +1,14 @@
 # Changelog
 
+## 0.2.0 (2026-12-23)
+- Posing: the second hand stays on the rifle or sledgehammer while you move the other one; hold on, let go, or as the clip says. Props fade in and out where a clip picks them up or puts them down.
+- Damage follows the model's own table of states: worn plates have their own look, and merged game-engine files take damage too. Files without a table work as before.
+- USDZ files keep their colors, metal, roughness, normals and textures.
+- Library: files with the same name show their folder, scratch files stay out (a switch in the sort menu shows them), files that vanish unopened leave the list, dark models get visible thumbnails, and counts match the viewer.
+- Smoothness: the window never waits for the graphics chip. When it is busy, moving pictures are drawn smaller; at rest they are always full size.
+- Large models open much faster: the 252 MB suit takes about 1.4 seconds.
+- Helmet off hides the whole helmet in merged files. Finger joints have plain names.
+- Fixed: folder watching could crash when a library closed. An unknown command-line option now prints help instead of opening a window.
+
 ## 0.1.0 (2026-12-22)
 First version: library, GLB/glTF, OBJ, STL, PLY and USDZ loading, Metal renderer, part list, exploded view, suit-up, clips, rig with IK, damage, helmet, screenshots and videos.

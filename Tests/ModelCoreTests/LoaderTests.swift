@@ -82,7 +82,7 @@ final class LoaderTests: XCTestCase {
     func testFactsMatchTheModel() throws {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".glb"); try TestFigure.write(to: u, detail: 4, textureSize: 8); defer { try? FileManager.default.removeItem(at: u) }
         let f = try ModelFacts.read(u), m = try ModelLoader.load(u)
-        XCTAssertEqual(f.triangles, m.triangleCount); XCTAssertEqual(f.clips, 18); XCTAssertEqual(f.title, "Test figure"); XCTAssertTrue(f.isSetpiece)
+        let own = ModelScene(m).ownParts; XCTAssertEqual(f.triangles, own.reduce(0) { $0 + $1.triangles }, "wrecked twins are not counted"); XCTAssertEqual(f.parts, own.count); XCTAssertEqual(f.clips, 18); XCTAssertEqual(f.title, "Test figure"); XCTAssertTrue(f.isSetpiece)
     }
 
     func testSparseStripsAndInterleaving() throws {

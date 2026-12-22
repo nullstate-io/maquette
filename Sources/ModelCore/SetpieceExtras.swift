@@ -13,6 +13,12 @@ public struct SetpieceExtras {
         public var duration: Float?, split: Int?, spin: Float = 0                  // split: 0 along x, 2 along z (glTF axes)
     }
     public struct DamagePart { public var morph: String?, morphIndex: Int?, wrecked: String?, hasWorn = true }
+    /// One row of `states`: what a damage state does to a part.
+    public struct StateLook: Equatable {
+        public var material: String, dent: Float, wrecked: Bool      // ending of the material's twin, weight of the dents, show the wrecked twin
+        /// For files that don't say.
+        public static let usual: [DamageState: StateLook] = [.worn: .init(material: "_worn", dent: 0, wrecked: false), .dented: .init(material: "_damaged", dent: 1, wrecked: false), .wrecked: .init(material: "_damaged", dent: 1, wrecked: true)]
+    }
     public enum Explode { case parts([String: V3]), rules([(pattern: String, offset: V3)]) }
 
     public var version = 0
@@ -21,6 +27,7 @@ public struct SetpieceExtras {
     public var props = JSON(nil)               // grips and muzzle of each thing in hand
     public var zones: [String: [String]] = [:]
     public var damage: [String: DamagePart] = [:]
+    public var states: [DamageState: StateLook] = [:]
     public var assembly: [Step] = []
     public var explode: Explode?
     public var helmet: String?
@@ -36,6 +43,7 @@ public struct SetpieceExtras {
         for (k, d) in j["damage"].object ?? [:] {
             damage[k] = DamagePart(morph: d["morph"].string, morphIndex: d["morph"].int ?? (d["morph"].bool == true ? 0 : nil), wrecked: d["wrecked"].string)
         }
+        for r in j["states"].list { if let d = r["state"].int.flatMap(DamageState.init), d != .gone { states[d] = StateLook(material: r["material"].string ?? "", dent: r["dent"].float ?? 0, wrecked: r["wrecked"].bool ?? false) } }
         assembly = (j["assembly"].array ?? j["assembly"]["steps"].list).compactMap(Self.step)
         if let o = j["explode"].object { let v = o.compactMapValues(\.v3).mapValues(\.fromPythonAxes); if !v.isEmpty { explode = .parts(v) } }
         else {

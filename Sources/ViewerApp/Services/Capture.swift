@@ -39,20 +39,25 @@ import SwiftUI
         try png.write(to: URL(fileURLWithPath: out)); print("CAPTURE-READY {\"window\": \(w.windowNumber), \"rendered\": true}")
     }
 
-    /// The live drawing path at 4K without a window: frame times, picking, exports. VIEWER_SHOW=bench
+    /// Without a window: opening time, memory, picking, exports. Frame times are Pace's. VIEWER_SHOW=bench
     private static func bench(_ a: AppState) async throws {
         guard let f = env["VIEWER_FILE"] else { throw LoadError.unreadable("VIEWER_FILE names no model") }
         let s = a.session, start = Date(); s.open(URL(fileURLWithPath: f)); try await wait(120) { if case .loading = s.phase { return false }; return true }
         guard let scene = s.scene else { throw LoadError.empty }; print(String(format: "BENCH opened in %.2f s", Date().timeIntervalSince(start)))
+        try await Task.sleep(for: .seconds(1)); print("BENCH memory \(memory()), of it GPU \(s.renderer!.device.currentAllocatedSize / 1_000_000) MB")
         try await act(s); if env["VIEWER_DO"]?.contains("clip") == true { scene.player.playing = true; scene.player.loopOverride = true }
-        let v = ModelNSView(s); v.scale = 1; v.setFrameSize(NSSize(width: 3840, height: 2160)); s.goal.fit(scene.homeBounds, aspect: s.aspect); s.turntable = true
-        var gaps: [Double] = [], gpu: [Double] = [], last = CACurrentMediaTime()
-        for i in 0..<240 { _ = v.draw(1 / 60); let n = CACurrentMediaTime(); if i > 20 { gaps.append((n - last) * 1000); gpu.append(s.renderer!.gpuTime * 1000) }; last = n; await Task.yield() }
-        gaps.sort(); gpu.sort(); print(String(format: "BENCH 3840x2160 moving: frame %.1f ms median, %.1f ms 99th; gpu %.1f ms median, %.1f ms 99th", gaps[gaps.count / 2], gaps[gaps.count * 99 / 100], gpu[gpu.count / 2], gpu[gpu.count * 99 / 100]))
-        s.turntable = false; scene.player.playing = false; s.poseChanged = false; s.goal = s.frame.camera; var n = 0; while v.draw(1 / 60), n < 500 { n += 1 }; print("BENCH rests after \(n) still frames")
+        let v = ModelNSView(s); v.scale = 1; v.setFrameSize(NSSize(width: 3840, height: 2160)); s.goal.fit(scene.homeBounds, aspect: s.aspect)
+        s.turntable = false; scene.player.playing = false; s.poseChanged = false; s.goal = s.frame.camera; var n = 0; while v.draw(1 / 60), n < 5000 { n += 1; await Task.yield() }; print("BENCH rests after \(n) beats")
         let id: Int? = await withCheckedContinuation { k in v.pick(NSPoint(x: 1920, y: 1000)) { k.resume(returning: $0) } }; print("BENCH middle of the picture: \(id.map { scene.parts[$0].title } ?? "nothing")")
         for clear in [false, true] { print("BENCH saved \(s.screenshot(clear: clear)?.path ?? "nothing")") }
         print("BENCH saved \(await s.film(.turntable, seconds: 2)?.path ?? "nothing")"); if scene.assembly != nil { print("BENCH saved \(await s.film(.assembly, seconds: 2)?.path ?? "nothing")") }
+    }
+
+    /// What Activity Monitor calls Memory, now and at its highest.
+    private static func memory() -> String {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return r == KERN_SUCCESS ? "\(i.phys_footprint / 1_000_000) MB, highest \(i.ledger_phys_footprint_peak / 1_000_000) MB" : "unknown"
     }
 
     private static func open(_ a: AppState) async throws {
@@ -75,6 +80,7 @@ import SwiftUI
             case "helmet": s.helmetIsOff = true; scene.helmetOff = Float(v) ?? 1
             case "battle": s.damageSeed = UInt64(v) ?? 3; scene.damage.randomize(s.damageSeed)
             case "damage": s.damageAll(Float(v) ?? 0.5)
+            case "state": if let n = Int(v), let d = DamageState(rawValue: n) { s.setDamage(scene.damage.parts, d) }
             case "explode": s.explodeGoal = Float(v) ?? 1; scene.explode = s.explodeGoal
             case "suit": s.setAssembly(Float(v) ?? 0)
             case "select": if let p = scene.parts.first(where: { $0.name == v }) { s.select(p.id) }
@@ -86,7 +92,7 @@ import SwiftUI
             case "az": s.goal.azimuth = Float(v) ?? 0
             case "fire": s.frame.flash = 1
             case "prop": s.setProp(v)
-            case "drag": scene.update(); if let p = scene.poser, let h = p.handles.first, let q = p.positions[h] { p.drag(h, to: q + V3(0.15, 0.35, 0.3) * (scene.homeBounds.size.y / 2)) }
+            case "drag": scene.update(); if let p = scene.poser, let h = v.isEmpty ? p.handles.first : p.rig.chains.firstIndex(where: { $0.name == v }).map({ .chain($0) }), let q = p.positions[h] { p.drag(h, to: q + (v == "arm_right" ? V3(0.12, 0.12, 0.05) : V3(0.15, 0.35, 0.3)) * (scene.homeBounds.size.y / 2)) }
             default: throw LoadError.unreadable("don't know how to \(k[0])")
             }
         }

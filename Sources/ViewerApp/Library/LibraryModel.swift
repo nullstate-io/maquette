@@ -19,7 +19,7 @@ import Observation
     var ascending = true { didSet { UserDefaults.standard.set(ascending, forKey: "ascending") } }
     var picked: UUID?
     @ObservationIgnored private let store = LibraryStore()
-    @ObservationIgnored private var stream: FSEventStreamRef?
+    @ObservationIgnored private nonisolated(unsafe) var stream: FSEventStreamRef?
     @ObservationIgnored private var edits = 0
     private(set) var undrawable: Set<UUID> = []           // tried and failed: the card says so instead of waiting
     @ObservationIgnored private var again = false
@@ -101,8 +101,11 @@ import Observation
 
     // MARK: watching
 
+    /// The stream points back here without holding on, so it has to end first.
+    private nonisolated func unwatch() { if let s = stream { FSEventStreamStop(s); FSEventStreamInvalidate(s); FSEventStreamRelease(s); stream = nil } }
+    deinit { unwatch() }
     private func watch() {
-        if let s = stream { FSEventStreamStop(s); FSEventStreamInvalidate(s); FSEventStreamRelease(s); stream = nil }
+        unwatch()
         guard !data.folders.isEmpty else { return }
         var c = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
         stream = FSEventStreamCreate(nil, { _, info, _, _, _, _ in let m = Unmanaged<LibraryModel>.fromOpaque(info!).takeUnretainedValue(); MainActor.assumeIsolated { m.refresh() } }, &c, data.folders as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), 1.5, FSEventStreamCreateFlags(kFSEventStreamCreateFlagUseCFTypes))

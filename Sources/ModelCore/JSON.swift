@@ -5,8 +5,9 @@ public struct JSON {
     public let raw: Any?
     public init(_ raw: Any?) { self.raw = raw is NSNull ? nil : raw }
     public init(data: Data) throws { self.init(try JSONSerialization.jsonObject(with: data)) }
-    public subscript(_ k: String) -> JSON { JSON((raw as? [String: Any])?[k]) }
-    public subscript(_ i: Int) -> JSON { let a = raw as? [Any]; return JSON(a != nil && a!.indices.contains(i) ? a![i] : nil) }
+    // looked up in place: casting to [Any] or [String: Any] would copy the whole list each time, and a suit with 90 clips has tens of thousands of entries
+    public subscript(_ k: String) -> JSON { JSON((raw as? NSDictionary)?[k]) }
+    public subscript(_ i: Int) -> JSON { guard let a = raw as? NSArray, i >= 0, i < a.count else { return JSON(nil) }; return JSON(a[i]) }
     public var exists: Bool { raw != nil }
     public var string: String? { raw as? String }
     public var double: Double? { (raw as? NSNumber)?.doubleValue }

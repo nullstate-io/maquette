@@ -15,6 +15,7 @@ public struct Part: Identifiable {
     public var wreck: Int?                     // and the other way round
     public var morph: Int?                     // shape that bends it into its dented form
     public var takesDamage = false
+    public var dents: [Int] = []               // morph targets that dent it
     public var inHelmet = false
 }
 
@@ -39,6 +40,7 @@ public enum PartList {
             guard let zs = zoneOf[base]?.sorted() else { return nil }
             return zs.first { side.isEmpty || $0.hasSuffix("_" + side.prefix(1)) || $0.hasSuffix(side) } ?? zs.first { !$0.hasSuffix("_l") && !$0.hasSuffix("_r") }
         }
+        let ends = Set((x?.states ?? [:]).values.map(\.material)).subtracting([""]), names = Set(m.materials.map(\.name)), twinned = names.filter { n in ends.contains { names.contains(n + $0) } }
         for i in m.order where m.nodes[i].mesh >= 0 && !m.meshes[m.nodes[i].mesh].primitives.isEmpty {
             let node = m.nodes[i], name = node.name.isEmpty ? "part_\(parts.count + 1)" : node.name
             let mesh = m.meshes[node.mesh], isWreck = name.contains("__wrecked")
@@ -51,7 +53,11 @@ public enum PartList {
             if let d, !isWreck {
                 p.morph = d.morph.flatMap { mesh.morphNames.firstIndex(of: $0) } ?? d.morphIndex.flatMap { mesh.morphNames.indices.contains($0) ? $0 : nil }
             }
-            p.takesDamage = d != nil || p.zone != nil
+            p.takesDamage = d != nil || p.zone != nil; p.dents = p.morph.map { [$0] } ?? []
+            // merged files name no plates: what has a damaged material takes damage, with every dent it carries
+            if d == nil, !isWreck, p.prop == nil, x?.damage.isEmpty == true, mesh.primitives.contains(where: { $0.material >= 0 && twinned.contains(m.materials[$0.material].name) }) {
+                p.takesDamage = true; p.dents = mesh.morphNames.indices.filter { mesh.morphNames[$0].hasPrefix("dent") }
+            }
             if isWreck { p.wreckOf = -1 }
             parts.append(p)
         }

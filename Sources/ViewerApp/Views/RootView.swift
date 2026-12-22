@@ -58,7 +58,7 @@ struct StatusStrip: View {
     }
     private var right: String {
         guard app.viewing, let m = app.session.scene else { return app.viewing ? "" : app.library.missing > 0 ? "\(app.library.missing) missing" : "" }
-        let _ = app.session.revision, off = m.hidden.count; return "\(m.visibleParts.count) part\(m.visibleParts.count == 1 ? "" : "s")\(off > 0 ? ", \(off) hidden" : "") · \(Say.triangles(m.asset.triangleCount))"
+        let _ = app.session.revision, off = m.hidden.count, n = m.ownParts.count; return "\(n) part\(n == 1 ? "" : "s")\(off > 0 ? ", \(off) hidden" : "") · \(Say.triangles(m.ownParts.reduce(0) { $0 + $1.triangles }))"
     }
 }
 

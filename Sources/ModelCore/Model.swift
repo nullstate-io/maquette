@@ -153,6 +153,12 @@ public final class ModelAsset {
         for (i, n) in nodes.enumerated() where n.mesh >= 0 { restBounds.add(meshes[n.mesh].bounds.transformed(n.skin >= 0 ? skinRestMatrix(n.skin) : restWorld[i])) }
     }
 
+    /// Stands a model up that was made with z as its height (common in STL and OBJ files).
+    public func standUp() throws {
+        var n = Node(); n.name = "stand_up"; n.children = nodes.indices.filter { nodes[$0].parent < 0 }; n.rest.r = Quat(angle: -.pi / 2, axis: V3(1, 0, 0))
+        roots = [nodes.count]; nodes.append(n); try finish()
+    }
+
     /// Skinned meshes are placed by their joints; at rest that is usually close to identity.
     public func skinRestMatrix(_ s: Int) -> M4 {
         guard let j = skins[s].joints.first, let b = skins[s].inverseBind.first else { return .identity }

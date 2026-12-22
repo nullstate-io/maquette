@@ -52,8 +52,8 @@ public final class Renderer {
 
     private struct Draw { var index: Int, chunk: RenderModel.Chunk, vertexBuffer: MTLBuffer, vertexOffset: Int, material: Int, mirrored: Bool, cut: Bool, blend: Bool, double: Bool, depth: Float, item: Int }
 
-    /// Draws the scene as it was last updated into `output` (bgra8Unorm). Call `scene.update()` first when anything moved.
-    public func encode(_ cb: MTLCommandBuffer, _ scene: ModelScene, _ model: RenderModel, _ f: Frame, _ T: Targets, output: MTLTexture) {
+    /// Draws the scene as it was last updated into `output` (bgra8Unorm; nil only adds a sample to the average). Call `scene.update()` first when anything moved.
+    public func encode(_ cb: MTLCommandBuffer, _ scene: ModelScene, _ model: RenderModel, _ f: Frame, _ T: Targets, output: MTLTexture?) {
         gate.wait()
         let env = environment(f.look); turn = (turn + 1) % Self.inFlight; let me = turn
         cb.addCompletedHandler { [gate, weak self] b in if let self { self.lock.withLock { self.gpuTime = b.gpuEndTime - b.gpuStartTime } }; gate.signal() }
@@ -97,12 +97,12 @@ public final class Renderer {
         // averaging and bloom
         c = cb.makeComputeCommandEncoder()!; c.label = "bloom"; var picture = T.color
         if f.sample >= 0 { var q = V4(Float(f.sample), 0, 0, 0); c.setComputePipelineState(pipes.accumulate); c.setTextures([T.color, T.sum], range: 0..<2); c.setBytes(&q, length: 16, index: 0); Self.dispatch(c, T.sum); picture = T.sum }
-        if !T.down.isEmpty {
+        if !T.down.isEmpty, output != nil {
             c.setComputePipelineState(pipes.bloomDown); var src = picture
             for (i, t) in T.down.enumerated() { var q = V4(i == 0 ? 1.6 : 0, u.light.x, 0, 0); c.setTextures([src, t], range: 0..<2); c.setBytes(&q, length: 16, index: 0); Self.dispatch(c, t); src = t }
             c.setComputePipelineState(pipes.bloomUp); for i in stride(from: T.down.count - 2, through: 0, by: -1) { c.setTextures([i == T.down.count - 2 ? T.down[i + 1] : T.up[i + 1], T.down[i], T.up[i]], range: 0..<3); Self.dispatch(c, T.up[i]) }
         }
-        c.endEncoding()
+        c.endEncoding(); guard let output else { return }
         let o = MTLRenderPassDescriptor(); o.colorAttachments[0].texture = output; o.colorAttachments[0].loadAction = .dontCare; o.colorAttachments[0].storeAction = .store
         e = cb.makeRenderCommandEncoder(descriptor: o)!; e.label = "final"; e.setRenderPipelineState(pipes.final); e.setFragmentBytes(&u, length: MemoryLayout<FrameU>.stride, index: 2); e.setFragmentTextures([picture, T.up.first ?? picture, T.ids], range: 0..<3)
         e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); e.endEncoding()

@@ -13,7 +13,7 @@ public extension Renderer {
     func image(_ scene: ModelScene, _ model: RenderModel, _ frame: Frame, width: Int, height: Int, samples: Int = 48) throws -> CGImage {
         guard let T = targets(width, height), let out = output(T.width, T.height) else { throw LoadError.unreadable("the picture is too big for the graphics memory") }
         var last: MTLCommandBuffer?
-        for i in 0..<max(1, samples) { try autoreleasepool { var f = frame; f.sample = samples > 0 ? i : -1; guard let cb = queue.makeCommandBuffer() else { throw LoadError.unreadable("the graphics queue is full") }; encode(cb, scene, model, f, T, output: out); cb.commit(); last = cb } }
+        for i in 0..<max(1, samples) { try autoreleasepool { var f = frame; f.sample = samples > 0 ? i : -1; guard let cb = queue.makeCommandBuffer() else { throw LoadError.unreadable("the graphics queue is full") }; encode(cb, scene, model, f, T, output: i >= samples - 1 ? out : nil); cb.commit(); last = cb } }
         last?.waitUntilCompleted()
         if let e = last?.error { throw e }
         return try Self.cgImage(out, alpha: frame.background == .clear)
@@ -31,11 +31,10 @@ public extension Renderer {
         return i
     }
 
-    /// The part under a point of the last frame drawn into these targets.
-    func pick(_ T: Targets, x: Int, y: Int) -> Int? {
-        guard x >= 0, y >= 0, x < T.width, y < T.height, let b = device.makeBuffer(length: 256, options: .storageModeShared), let cb = queue.makeCommandBuffer(), let e = cb.makeBlitCommandEncoder() else { return nil }
+    /// The part under a point of the last frame drawn into these targets. Answers on the main queue, so nothing waits for the GPU.
+    func pick(_ T: Targets, x: Int, y: Int, _ done: @escaping (Int?) -> Void) {
+        guard x >= 0, y >= 0, x < T.width, y < T.height, let b = device.makeBuffer(length: 256, options: .storageModeShared), let cb = queue.makeCommandBuffer(), let e = cb.makeBlitCommandEncoder() else { return done(nil) }
         e.copy(from: T.ids, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: x, y: y, z: 0), sourceSize: MTLSize(width: 1, height: 1, depth: 1), to: b, destinationOffset: 0, destinationBytesPerRow: 256, destinationBytesPerImage: 256)
-        e.endEncoding(); cb.commit(); cb.waitUntilCompleted()
-        let id = Int(b.contents().load(as: UInt32.self) & 0x7FFF_FFFF); return id > 0 ? id - 1 : nil
+        e.endEncoding(); cb.addCompletedHandler { _ in let id = Int(b.contents().load(as: UInt32.self) & 0x7FFF_FFFF); DispatchQueue.main.async { done(id > 0 ? id - 1 : nil) } }; cb.commit()
     }
 }

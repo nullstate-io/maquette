@@ -1,3 +1,4 @@
+import ImageIO
 import Fixtures
 import ModelCore
 import XCTest
@@ -59,6 +60,23 @@ final class LoaderTests: XCTestCase {
         }
         try Data("PK not a zip".utf8).write(to: dir.appendingPathComponent("bad.usdz")); XCTAssertThrowsError(try ModelLoader.load(dir.appendingPathComponent("bad.usdz")))
         XCTAssertThrowsError(try ModelLoader.load(dir.appendingPathComponent("gone.glb"))) { XCTAssertTrue($0.localizedDescription.contains("missing")) }
+    }
+
+    /// Five balls that say the same thing in the ways USD files do (Data/spheres.py): round normals, constants, separate maps, one packed map.
+    func testUSDZSurfaces() throws {
+        let d = try XCTUnwrap(Sample.data("spheres.usdz")), u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".usdz"); try d.write(to: u); defer { try? FileManager.default.removeItem(at: u) }
+        let m = try ModelLoader.load(u); XCTAssertEqual(m.meshes.count, 5); XCTAssertEqual(m.restBounds.size.x, 4.8, accuracy: 0.05)
+        for x in m.meshes { let p = x.primitives[0]; XCTAssertTrue(p.hasUV)
+            // on a ball the normal is the way out from the middle; where the texture's edge runs, both sides still agree
+            for v in p.vertices { XCTAssertGreaterThan(simd_dot(v.normal, v.position.unit), 0.985, x.name) }
+            if x.name != "Authored" { XCTAssertLessThan(p.vertices.count, 400, "points are joined again: " + x.name) } }
+        func look(_ n: String) throws -> Material { try XCTUnwrap(m.materials.first { $0.name == n }) }
+        func pixel(_ t: TextureRef?, _ x: Int, _ y: Int) throws -> [UInt8] { let i = try XCTUnwrap(t).image, c = try XCTUnwrap(m.images[i].data.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }), n = try XCTUnwrap(ImageTools.numbers(c, c.width, c.height)); return Array(n[(y * c.width + x) * 4..<(y * c.width + x) * 4 + 3]) }
+        let c = try look("Chrome"); XCTAssertEqual(c.metallic, 1); XCTAssertEqual(c.roughness, 0.2, accuracy: 1e-3); XCTAssertClose(c.baseColor.xyz, V3(0.9, 0.6, 0.2), 1e-3); XCTAssertFalse(c.hasTextures)
+        let s = try look("Maps"); XCTAssertEqual(s.metallic, 1); XCTAssertEqual(s.roughness, 1); XCTAssertEqual(try pixel(s.mrTexture, 2, 2), [255, 60, 255]); XCTAssertEqual(try pixel(s.mrTexture, 12, 2), [255, 60, 0])
+        XCTAssertEqual(try pixel(s.baseTexture, 0, 0), [230, 220, 200]); XCTAssertEqual(try pixel(s.normalTexture, 5, 5), [128, 128, 255]); XCTAssertEqual(try pixel(s.emissiveTexture, 1, 1), [0, 30, 90])
+        let o = try look("Packed"); XCTAssertEqual(try pixel(o.mrTexture, 3, 3), [255, 90, 200]); XCTAssertEqual(o.mrTexture?.image, o.occlusionTexture?.image)
+        let g = try look("Glass"); XCTAssertEqual(g.baseColor.w, 0.4, accuracy: 1e-3); XCTAssertEqual(g.alpha, .blend)
     }
 
     func testFactsMatchTheModel() throws {

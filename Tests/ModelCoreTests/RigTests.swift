@@ -73,4 +73,30 @@ final class RigTests: XCTestCase {
         }
         print("IK against rig.py's published vectors: worst \(worst * 1000) mm, \(turn) degrees")
     }
+
+    /// Second hand on the prop: prop place and grip against rig.py's prop_frame and lock_hand, then the lock itself in a posed skeleton.
+    func testSecondHandLock() throws {
+        let a = try Sample.skeleton(JSON(data: XCTUnwrap(Sample.data("rig.json")))), poser = RigPoser(a, try XCTUnwrap(Rig.build(a))); XCTAssertEqual(poser.props.map(\.name), ["rifle", "sledge"])
+        let cases = try JSON(data: XCTUnwrap(Sample.data("lock_vectors.json"))).list; XCTAssertEqual(cases.count, 40)
+        var frame = 0.0, hand = 0.0, solved = 0
+        for (i, c) in cases.enumerated() {
+            let p = poser.props.first { $0.name == c["prop"].string }!, f = p.frame(main: (quat(c["main_q"])!, point(c["main_p"])!))
+            frame = max(frame, simd_length(f.at - point(c["prop_p"])!), simd_length(f.turn.act(SIMD3(1, 1, 1)) - quat(c["prop_q"])!.act(SIMD3(1, 1, 1))))
+            guard c["slide"].double == 0 else { continue }
+            var l = a.nodes.map(\.rest); for (n, q) in c["main"].object! { l[a.nodeByName[n]!].r = Quat(quat(q)!) }
+            poser.prop = p; poser.secondHand = .on; let w = poser.apply(&l), at = SIMD3<Double>(w[a.nodeByName["hand_left"]!].translation)
+            XCTAssertTrue(poser.holdsWithBoth)
+            let e = simd_length(at - point(c["hand_p"])!), turn = simd_quatd(w[a.nodeByName["hand_left"]!].rotation); solved += 1; hand = max(hand, e)
+            XCTAssertLessThan(e, 2e-4, "case \(i)"); XCTAssertGreaterThan(abs(simd_dot(turn.vector, quat(c["hand_q"])!.vector)), 0.99999, "case \(i)")
+            // hold on, then move the holding hand: the other follows, turn for turn
+            poser.secondHand = .auto; let right = poser.rig.chains.firstIndex { $0.name == "arm_right" }!, held = l; _ = poser.apply(&l)
+            guard c["over"].double! < 0.01, c["miss"].double! < 1e-5 else { poser.reset(); continue }
+            poser.drag(.chain(right), to: poser.positions[.chain(right)]! + V3(0.02, 0.03, -0.02)); var m = held; let w2 = poser.apply(&m); XCTAssertTrue(poser.holdsWithBoth, "case \(i)")
+            func seen(_ w: [M4]) -> V3 { let r = a.nodeByName["hand_right"]!, h = a.nodeByName["hand_left"]!; return w[r].inverse.point(w[h].translation) }
+            if poser.misses.values.allSatisfy({ $0 < 1e-4 }) { XCTAssertClose(seen(w), seen(w2), 5e-4, "case \(i)") }
+            poser.reset()
+        }
+        XCTAssertLessThan(frame, 1e-5); XCTAssertGreaterThan(solved, 30)
+        print("second hand against rig.py: prop \(frame * 1000) mm, hand \(hand * 1000) mm in \(solved) poses")
+    }
 }

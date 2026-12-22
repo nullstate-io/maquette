@@ -52,6 +52,7 @@ extension ViewerSession {
 
     // rig
     func setAngle(_ j: Int, _ d: Int, _ v: Float) { scene?.poser?.setAngle(j, d, v); changed() }
+    func setSecondHand(_ m: RigPoser.SecondHand) { scene?.poser?.secondHand = m; changed() }
     func resetPose() { scene?.poser?.reset(); changed() }
     func setLock(_ chain: Int, _ on: Bool) { guard let s = scene, let p = s.poser else { return }; p.setLock(chain, on, world: s.world); changed() }
 

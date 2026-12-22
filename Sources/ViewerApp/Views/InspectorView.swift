@@ -135,6 +135,10 @@ struct RigTab: View {
                     Text("Drag the ringed handles in the picture. It works on top of a playing clip too.").font(.system(size: 12)).foregroundStyle(Color.braunMuted).fixedSize(horizontal: false, vertical: true)
                     ForEach(Array(p.rig.chains.enumerated()).filter { $0.element.title.lowercased().contains("foot") || $0.element.title.lowercased().contains("leg") }, id: \.offset) { i, c in Switch("Lock \(c.title.lowercased())", Binding(get: { p.locks[i] != nil }, set: { session.setLock(i, $0) })) }
                     ForEach(p.misses.sorted { $0.key < $1.key }.filter { $0.value > Rig.reachTolerance }, id: \.key) { k, v in Text("\(p.rig.chains[k].title) can't reach: \(String(format: "%.0f", v * 100)) cm short").font(.system(size: 12)).foregroundStyle(Color.braunFault) }
+                    if let h = p.props.first(where: { $0.name == session.scene?.activeProp }) {
+                        Named("\(h.second.capitalized) hand on the \(h.name)", p.holdsWithBoth ? "Held" : "")
+                        ChoiceRow(items: [(RigPoser.SecondHand.auto, "As the clip says"), (.on, "Hold on"), (.off, "Let go")], on: p.secondHand) { session.setSecondHand($0) }
+                    }
                     Button("Reset the pose") { session.resetPose() }.buttonStyle(BraunCapButtonStyle()).disabled(!p.isActive)
                 }
                 Section("Joints") {

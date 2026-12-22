@@ -60,21 +60,26 @@ public final class ModelScene {
     /// Slow for big models, so the viewer calls it off the main thread.
     public func makeExplodeOffsets() -> [V3] { Explode.offsets(asset, parts) }
     public func setExplodeOffsets(_ o: [V3]) { if o.count == parts.count { explodeOffsets = o } }
-    public var activeProp: String? { showProp ?? player.entry?.prop }
+    /// How much of each prop is there, 0...1: a forced one, or what the clips say.
+    public var inHand: [String: Float] { showProp.map { [$0: 1] } ?? player.props }
+    public var activeProp: String? { inHand.filter { $0.value > 0.001 }.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key }
 
     /// Works out the pose and what to draw.
     public func update() {
         updates += 1
         var (l, weights) = player.pose()
+        let there = inHand, prop = activeProp
+        poser?.prop = poser?.props.first { $0.name == prop }; poser?.poseHoldsProp = showProp == nil || player.entry?.prop == prop
         world = poser?.apply(&l) ?? asset.worldMatrices(l)
         local = l
         jointMatrices.removeAll(keepingCapacity: true); skinOffsets.removeAll(keepingCapacity: true)
         for s in asset.skins { skinOffsets.append(jointMatrices.count); for (j, b) in zip(s.joints, s.inverseBind) { jointMatrices.append(world[j] * b) } }
         let lift = helmetTransform()
         items.removeAll(keepingCapacity: true)
-        let prop = activeProp, whole = assemblyTime >= (assembly?.duration ?? 0) - 0.39
+        let whole = assemblyTime >= (assembly?.duration ?? 0) - 0.39
         for p in parts {
-            if let q = p.prop, q != prop { continue }
+            let presence = p.prop.map { there[$0] ?? 0 } ?? 1
+            if presence <= 0.001 { continue }
             let owner = p.wreckOf.map { $0 } ?? p.id
             if owner < 0 { continue }
             let state = damage[owner]
@@ -98,6 +103,7 @@ public final class ModelScene {
                 item.damaged = true
                 if state == .dented || state == .wrecked, let m = p.morph, item.weights.indices.contains(m) { item.weights[m] = 1 }
             }
+            item.dissolve = max(item.dissolve, 1 - presence)
             item.ghost = outside ? 1 : 0
             item.selected = selected.contains(owner); item.highlight = hovered == owner ? 1 : 0
             item.bounds = skinned ? skinnedBounds(p, o) : asset.meshes[p.mesh].bounds.transformed(item.model)

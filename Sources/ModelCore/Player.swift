@@ -11,6 +11,16 @@ public struct ClipEntry: Identifiable, Equatable {
     public var injuredID: Int?                 // the injured version, when there is one
     public var isInjured: Bool { name.hasPrefix("injured_") }
 
+    /// 1 while the clip's prop is in hand, 0 before `attach` and after `detach`, with a short fade that is over at a detach.
+    public func presence(at t: Float) -> Float {
+        guard prop != nil else { return 0 }
+        let marks = events.filter { $0.name == "attach" || $0.name == "detach" }, fade: Float = 0.15
+        guard let first = marks.first else { return 1 }
+        var v: Float = first.name == "attach" && first.time > 0 ? 0 : 1
+        for m in marks { if m.name == "attach" { if m.time > 0, t >= m.time { v = min(1, (t - m.time) / fade) } } else if t > m.time - fade { v = min(v, max(0, (m.time - t) / fade)) } }
+        return v
+    }
+
     public static func list(_ m: ModelAsset) -> [ClipEntry] {
         let byName = Dictionary(m.animations.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { a, _ in a })
         return m.animations.enumerated().map { i, a in
@@ -114,6 +124,14 @@ public final class Player {
         guard d > 0 else { return 0 }
         if !loops { return clamp(t, 0, d) }
         let r = t.truncatingRemainder(dividingBy: d); return r < 0 ? r + d : r
+    }
+
+    /// How much of each prop is there now, 0...1. It follows the clip's `attach` and `detach` marks and the crossfade, so scrubbing shows the same as playing.
+    public var props: [String: Float] {
+        var o: [String: Float] = [:]; let k = previous == nil ? 1 : smoothstep(fade)
+        if let c = current, let p = clips[c.clip].prop { o[p, default: 0] += clips[c.clip].presence(at: c.time) * k }
+        if let c = previous, let p = clips[c.clip].prop { o[p, default: 0] += clips[c.clip].presence(at: c.time) * (1 - k) }
+        return o
     }
 
     /// The pose now: local transforms per node and shape weights per mesh node.

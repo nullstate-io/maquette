@@ -55,6 +55,16 @@ final class PlayerTests: XCTestCase {
     private func player() -> Player { Player(Sample.figure) }
     private func id(_ p: Player, _ n: String) -> Int { p.clips.first { $0.name == n }!.id }
 
+    func testPropsComeAndGo() {
+        var e = player().clips.first { $0.name == "fire_rifle" }!; e.events = []; XCTAssertEqual(e.presence(at: 0), 1)
+        e.events = [ClipEvent(time: 0, name: "attach")]; XCTAssertEqual(e.presence(at: 0), 1)
+        e.events = [ClipEvent(time: 1, name: "attach"), ClipEvent(time: 2, name: "detach")]
+        for (t, v) in [(Float(0.9), Float(0)), (1.075, 0.5), (1.5, 1), (1.925, 0.5), (2, 0), (2.5, 0)] { XCTAssertEqual(e.presence(at: t), v, accuracy: 0.01, "\(t)") }
+        // from bare hands into a clip with the rifle: it fades in with the pose
+        let s = Sample.scene(), p = s.player; func rifle() -> Float { s.update(); return 1 - (s.items.first { s.parts[$0.part].prop == "rifle" }?.dissolve ?? 1) }
+        p.crossfade = 0.2; p.play(id(p, "breathing")); XCTAssertEqual(rifle(), 0); p.play(id(p, "fire_rifle")); p.advance(0.1); XCTAssertEqual(rifle(), 0.5, accuracy: 0.05)
+        p.advance(0.15); XCTAssertEqual(rifle(), 1); p.play(id(p, "breathing")); p.advance(0.1); XCTAssertEqual(rifle(), 0.5, accuracy: 0.05); p.advance(0.15); XCTAssertEqual(rifle(), 0)
+    }
     func testLoopEventsAndNext() {
         let p = player(); p.crossfade = 0.2; p.play(id(p, "fire_rifle")); XCTAssertEqual(p.entry?.prop, "rifle")
         var fired: [String] = []; for _ in 0..<40 { p.advance(1 / 30); fired += p.takeEvents().map(\.name) }

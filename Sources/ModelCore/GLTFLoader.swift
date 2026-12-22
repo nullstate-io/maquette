@@ -174,7 +174,7 @@ public enum GLTFLoader {
     private static func nodes(_ f: GLTFFile, _ m: ModelAsset) throws {
         let list = f.json["nodes"].list
         for (i, j) in list.enumerated() {
-            var n = Node(); n.name = j["name"].string ?? ""
+            var n = Node(); n.name = j["name"].string ?? ""; n.hidden = j["extensions"]["KHR_node_visibility"]["visible"].bool == false || j["extras"]["hidden"].bool == true
             if let a = j["matrix"].floats, a.count == 16 { n.rest = TRS(M4(V4(a[0], a[1], a[2], a[3]), V4(a[4], a[5], a[6], a[7]), V4(a[8], a[9], a[10], a[11]), V4(a[12], a[13], a[14], a[15]))) }
             else { n.rest = TRS(t: j["translation"].v3 ?? V3(), r: j["rotation"].v4.map { Quat(vector: $0).safe } ?? .identity, s: j["scale"].v3 ?? V3(1, 1, 1)) }
             for c in j["children"].list { guard let c = c.int, list.indices.contains(c) else { throw LoadError.broken("node \(i) has a child that doesn't exist") }; n.children.append(c) }

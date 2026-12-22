@@ -6,7 +6,7 @@ public struct DrawItem {
     public var part: Int
     public var model: M4                       // skinned parts are already posed, so this only carries offsets
     public var weights: [Float] = []
-    public var damaged = false                 // use the "<material>_damaged" twin
+    public var damage = DamageState.intact     // which twin of its materials to use
     public var dissolve: Float = 0             // 1 invisible ... 0 solid
     public var clip = V4(0, 0, 0, 1)           // keeps dot(clip, position) >= 0, in the mesh's own space
     public var ghost: Float = 0
@@ -25,7 +25,9 @@ public final class ModelScene {
     public let helmetNode: Int?
     public var damage: Damage
     public private(set) var explodeOffsets: [V3]?
-    public let damagedMaterial: [Int: Int]
+    /// Per state, the material that stands in for a part's own: "<set>_worn" when worn, else "<set>_damaged".
+    public let damagedMaterials: [DamageState: [Int: Int]]
+    public func material(_ m: Int, _ d: DamageState) -> Int { damagedMaterials[d]?[m] ?? m }
 
     // state the viewer sets
     public var hidden: Set<Int> = [], isolated: Set<Int> = [], ghostRest = false
@@ -49,7 +51,9 @@ public final class ModelScene {
         assembly = Assembly(a, list); damage = Damage(list)
         helmetNode = a.setpiece?.helmet.flatMap { a.nodeByName[$0] }.flatMap { n in list.contains { $0.inHelmet } ? n : nil }
         let names = Dictionary(a.materials.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { x, _ in x })
-        damagedMaterial = Dictionary(uniqueKeysWithValues: a.materials.enumerated().compactMap { i, m in names[m.name + "_damaged"].map { (i, $0) } })
+        func twins(_ ends: [String]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: a.materials.enumerated().compactMap { i, m in ends.lazy.compactMap { names[m.name + $0] }.first.map { (i, $0) } }) }
+        let hurt = twins(["_damaged"]); damagedMaterials = [.worn: twins(["_worn", "_damaged"]), .dented: hurt, .wrecked: hurt]
+        hidden = Set(list.filter { $0.wreckOf == nil && a.nodes[$0.node].hidden }.map(\.id))
         world = a.restWorld; local = a.nodes.map(\.rest)
         update()
     }
@@ -100,7 +104,7 @@ public final class ModelScene {
             if p.inHelmet, let lift { item.model = lift * item.model }
             item.weights = weights[p.node] ?? (node.weights.isEmpty ? asset.meshes[p.mesh].morphWeights : node.weights)
             if state.rawValue >= DamageState.worn.rawValue, p.wreckOf == nil {
-                item.damaged = true
+                item.damage = state
                 if state == .dented || state == .wrecked, let m = p.morph, item.weights.indices.contains(m) { item.weights[m] = 1 }
             }
             item.dissolve = max(item.dissolve, 1 - presence)

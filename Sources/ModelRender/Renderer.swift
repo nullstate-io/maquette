@@ -15,6 +15,13 @@ public final class Renderer {
     private var slots = [Slot](repeating: Slot(), count: inFlight), turn = 0
     private let gate = DispatchSemaphore(value: inFlight)
     public private(set) var gpuTime: Double = 0
+    /// Frames handed to the GPU and not finished yet. The live view skips a beat rather than wait when there are two.
+    public var waiting: Int { lock.withLock { pending } }
+    private var pending = 0
+    /// Seconds the last frame waited for the GPU to give a slot back.
+    public private(set) var slotWait: Double = 0
+    /// Called with every finished command buffer's GPU start and end, on a Metal thread. For measuring.
+    public var onFinish: ((Double, Double) -> Void)?
     private let lock = NSLock()
     private struct ShadowKey: Equatable { var scene: ObjectIdentifier, model: ObjectIdentifier, update: Int, look: String }
     private var shadowKey: ShadowKey?           // what the shadow maps show: turning the camera alone keeps them
@@ -56,9 +63,9 @@ public final class Renderer {
 
     /// Draws the scene as it was last updated into `output` (bgra8Unorm; nil only adds a sample to the average). Call `scene.update()` first when anything moved.
     public func encode(_ cb: MTLCommandBuffer, _ scene: ModelScene, _ model: RenderModel, _ f: Frame, _ T: Targets, output: MTLTexture?) {
-        gate.wait()
+        let t0 = CFAbsoluteTimeGetCurrent(); gate.wait(); slotWait = CFAbsoluteTimeGetCurrent() - t0; lock.withLock { pending += 1 }
         let env = environment(f.look); turn = (turn + 1) % Self.inFlight; let me = turn
-        cb.addCompletedHandler { [gate, weak self] b in if let self { self.lock.withLock { self.gpuTime = b.gpuEndTime - b.gpuStartTime } }; gate.signal() }
+        cb.addCompletedHandler { [gate, weak self] b in if let self { self.lock.withLock { self.gpuTime = b.gpuEndTime - b.gpuStartTime; self.pending -= 1 }; self.onFinish?(b.gpuStartTime, b.gpuEndTime) }; gate.signal() }
         var u = uniforms(scene, model, f, T)
         let draws = prepare(cb, scene, model, f, me, u); guard let D = slots[me].draws else { return }
         let opaque = draws.filter { !$0.blend }, blended = draws.filter(\.blend).sorted { $0.depth > $1.depth }
@@ -141,7 +148,7 @@ public final class Renderer {
             let part = scene.parts[it.part], node = scene.asset.nodes[part.node], normal = it.model.normalMatrix, mirrored = it.model.isMirrored, clipped = it.clip != V4(0, 0, 0, 1) || it.dissolve > 0
             let depth = simd_dot(f.camera.position - it.bounds.center, f.camera.direction)
             for c in m.chunks[part.mesh] {
-                let mat = it.damaged ? scene.damagedMaterial[c.material] ?? c.material : c.material, look = m.looks[mat]
+                let mat = scene.material(c.material, it.damage), look = m.looks[mat]
                 var dc = DeformU(); dc.counts.x = UInt32(c.vertexCount)
                 if c.skinStart >= 0, node.skin >= 0 { dc.counts.z = 1 }
                 var k: UInt32 = 0

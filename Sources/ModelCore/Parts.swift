@@ -24,6 +24,13 @@ public enum PartList {
         var parts: [Part] = []
         var helmetNodes = Set<Int>()
         if let h = x?.helmet, let n = m.nodeByName[h] { var s = [n]; while let k = s.popLast() { helmetNodes.insert(k); s.append(contentsOf: m.nodes[k].children) } }
+        // in one-piece skinned files the helmet meshes don't hang from the joint: they say so by name or by what moves them
+        func onHelmet(_ i: Int) -> Bool {
+            let n = m.nodes[i]; if helmetNodes.contains(i) { return true }; guard !helmetNodes.isEmpty, n.skin >= 0, n.mesh >= 0 else { return false }
+            if n.name.lowercased().split(separator: "_").contains("helmet") { return true }
+            let on = Set(m.skins[n.skin].joints.indices.filter { helmetNodes.contains(m.skins[n.skin].joints[$0]) }); guard !on.isEmpty else { return false }
+            return m.meshes[n.mesh].primitives.allSatisfy { p in !p.skin.isEmpty && p.skin.allSatisfy { v in (0..<4).allSatisfy { v.weights[$0] < 0.01 || on.contains(Int(v.joints[$0])) } } }
+        }
         // zones name parts with or without their side
         var zoneOf: [String: [String]] = [:]
         for (z, names) in x?.zones ?? [:] { for n in names { zoneOf[n, default: []].append(z) } }
@@ -38,7 +45,7 @@ public enum PartList {
             let (base, side) = Naming.split(name.replacingOccurrences(of: "__wrecked", with: ""))
             var p = Part(id: parts.count, node: i, mesh: node.mesh, name: name, base: base, side: side, title: "", group: "")
             p.bounds = mesh.bounds.transformed(node.skin >= 0 ? m.skinRestMatrix(node.skin) : m.restWorld[i]); p.center = p.bounds.center
-            p.triangles = mesh.triangleCount; p.zone = zone(name, base, side); p.inHelmet = helmetNodes.contains(i)
+            p.triangles = mesh.triangleCount; p.zone = zone(name, base, side); p.inHelmet = onHelmet(i)
             if base.hasPrefix("prop_") { p.prop = base.split(separator: "_").dropFirst().first.map(String.init) }
             let d = x?.damage[name] ?? x?.damage[base]
             if let d, !isWreck {

@@ -8,8 +8,11 @@ import SwiftUI
 final class ModelNSView: NSView {
     let session: ViewerSession
     private let layerM = CAMetalLayer()
-    private var link: CADisplayLink?, targets: Targets?, last: CFTimeInterval = 0
+    private var link: CADisplayLink?, targets: Targets?, drawn: Targets?, last: CFTimeInterval = 0, owed: Float = 0
+    private(set) var ease = Ease()
     var scale: CGFloat = 2                          // without a window
+    /// Milliseconds the last frame spent on: moving the scene, waiting for a slot, waiting for a drawable, encoding.
+    private(set) var spent = (step: 0.0, slot: 0.0, drawable: 0.0, encode: 0.0)
     static let average = 64, hold = 16              // still frames to average; how many before the picture swaps over
 
     init(_ s: ViewerSession) {
@@ -33,7 +36,7 @@ final class ModelNSView: NSView {
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); resize() }
     private func resize() {
         let k = window?.backingScaleFactor ?? scale, w = Int(bounds.width * k), h = Int(bounds.height * k); guard w > 16, h > 16 else { return }
-        layerM.contentsScale = k; layerM.drawableSize = CGSize(width: w, height: h); targets = nil; session.aspect = Float(w) / Float(h); session.wake()
+        layerM.contentsScale = k; layerM.drawableSize = CGSize(width: w, height: h); targets = nil; ease.targets = nil; session.aspect = Float(w) / Float(h); session.wake()
     }
 
     @objc private func tick(_ l: CADisplayLink) {
@@ -45,15 +48,21 @@ final class ModelNSView: NSView {
     /// One frame. False once the picture is finished and can rest.
     func draw(_ dt: Float) -> Bool {
         guard let s = session.scene, let m = session.model, let r = session.renderer, session.recording == nil else { return true }
-        let moving = session.step(dt)
-        if targets == nil { targets = r.targets(Int(layerM.drawableSize.width), Int(layerM.drawableSize.height)) }
-        guard let T = targets, let cb = r.queue.makeCommandBuffer() else { return true }
+        // the GPU is behind: skip this beat and make up the time on the next, so that the window never stands still waiting
+        if r.waiting >= 2 { owed = min(0.1, owed + dt); return true }
+        let t0 = CACurrentMediaTime(), moving = session.step(dt + owed); owed = 0; spent = ((CACurrentMediaTime() - t0) * 1000, 0, 0, 0)
+        let W = Int(layerM.drawableSize.width), H = Int(layerM.drawableSize.height)
+        if moving { ease.note(r.gpuTime) } else { ease.rest() }
+        if targets == nil { targets = r.targets(W, H) }
+        guard let T = moving && ease.size < 1 ? ease.targets(r, W, H) ?? targets : targets, let cb = r.queue.makeCommandBuffer() else { return true }
+        drawn = T
         var f = session.frame; f.outline = true
         if moving { session.still = 0; f.sample = -1 } else { f.sample = session.still; session.still += 1 }
         let show = moving || session.still >= Self.hold
         guard show else { r.encode(cb, s, m, f, T, output: nil); cb.commit(); return true }
-        guard let d = layerM.nextDrawable() else { return true }
-        r.encode(cb, s, m, f, T, output: d.texture); cb.present(d); cb.commit()
+        let t1 = CACurrentMediaTime(); guard let d = layerM.nextDrawable() else { return true }
+        let t2 = CACurrentMediaTime(); r.encode(cb, s, m, f, T, output: d.texture); cb.present(d); cb.commit()
+        spent.slot = r.slotWait * 1000; spent.drawable = (t2 - t1) * 1000; spent.encode = (CACurrentMediaTime() - t2) * 1000 - spent.slot
         return session.still < Self.average
     }
 
@@ -65,7 +74,7 @@ final class ModelNSView: NSView {
         let t = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow], owner: self); addTrackingArea(t); tracking = t
     }
     private func at(_ e: NSEvent) -> NSPoint { convert(e.locationInWindow, from: nil) }
-    func pick(_ p: NSPoint, _ done: @escaping (Int?) -> Void) { let k = layerM.contentsScale; guard let T = targets, let r = session.renderer else { return done(nil) }; r.pick(T, x: Int(p.x * k), y: Int(p.y * k), done) }
+    func pick(_ p: NSPoint, _ done: @escaping (Int?) -> Void) { guard let T = drawn ?? targets, let r = session.renderer else { return done(nil) }; r.pick(T, x: Int(p.x / bounds.width * CGFloat(T.width)), y: Int(p.y / bounds.height * CGFloat(T.height)), done) }
 
     /// The rig handle under the pointer, when they are on show.
     private func handle(_ p: NSPoint) -> RigPoser.Handle? {
@@ -134,6 +143,25 @@ final class ModelNSView: NSView {
         default: super.keyDown(with: e)
         }
     }
+}
+
+/// Keeps motion smooth when the GPU is slow or busy with other work: moving pictures are drawn smaller and stretched, a picture at rest never is.
+struct Ease {
+    static let sizes: [Double] = [1, 0.75, 0.55], budget = 0.012            // seconds of GPU time a moving frame may take
+    private(set) var level = 0, load = 0.0
+    private var beats = 0
+    var targets: Targets?
+    var size: Double { Self.sizes[level] }
+
+    mutating func note(_ gpu: Double) {
+        guard gpu > 0, gpu < 1 else { return }
+        load = load == 0 ? gpu : load * 0.8 + gpu * 0.2; beats += 1
+        guard beats > 12 else { return }                                    // let a change show before the next one
+        if load > Self.budget, level < Self.sizes.count - 1 { level += 1; load = 0; beats = 0; targets = nil }
+        else if level > 0, beats > 90, load * pow(Self.sizes[level - 1] / size, 2) < Self.budget * 0.75 { level -= 1; load = 0; beats = 0; targets = nil }
+    }
+    mutating func rest() { beats = 0 }
+    mutating func targets(_ r: Renderer, _ w: Int, _ h: Int) -> Targets? { if targets == nil { targets = r.targets(Int(Double(w) * size), Int(Double(h) * size)) }; return targets }
 }
 
 struct ModelView: NSViewRepresentable {

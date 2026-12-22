@@ -8,19 +8,31 @@ final class SceneTests: XCTestCase {
         let s = Sample.scene(); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.title, "Thigh plate, left"); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.zone, "thigh_l")
         XCTAssertEqual(s.damage.zones.count, 15); XCTAssertEqual(s.damage.zones.first?.name, "helmet"); XCTAssertEqual(s.props, ["rifle", "sledge"])
         XCTAssertTrue(s.items.allSatisfy { s.parts[$0.part].prop == nil && s.parts[$0.part].wreckOf == nil }); XCTAssertNotNil(s.helmetNode)
-        XCTAssertEqual(s.damagedMaterial.count, 3)
+        XCTAssertEqual(s.damagedMaterials[.dented]?.count, 3); XCTAssertEqual(s.damagedMaterials[.worn], s.damagedMaterials[.dented], "no worn materials in this file")
     }
 
     func testDamageStates() {
         let s = Sample.scene(), p = s.parts.first { $0.name == "torso_chest_plate" }!
         func item(_ id: Int) -> DrawItem? { s.update(); return s.items.first { $0.part == id } }
-        s.damage.set([p.id], .worn); XCTAssertEqual(item(p.id)?.damaged, true); XCTAssertEqual(item(p.id)?.weights, [0])
+        s.damage.set([p.id], .worn); XCTAssertEqual(item(p.id)?.damage, .worn); XCTAssertEqual(item(p.id)?.weights, [0])
         s.damage.set([p.id], .dented); XCTAssertEqual(item(p.id)?.weights, [1])
         s.damage.set([p.id], .wrecked); XCTAssertNil(item(p.id)); XCTAssertNotNil(item(p.wreck!))
         s.damage.set([p.id], .gone); XCTAssertNil(item(p.id)); XCTAssertNil(item(p.wreck!))
         s.damage.reset(); XCTAssertNotNil(item(p.id)); XCTAssertTrue(s.damage.isClean)
         s.damage.randomize(4); let a = s.damage.state; s.damage.randomize(4); XCTAssertEqual(a, s.damage.state); XCTAssertFalse(a.isEmpty)
         s.damage.setAll(1); XCTAssertTrue(s.damage.parts.allSatisfy { s.damage[$0] == .gone }); s.damage.setAll(0); XCTAssertTrue(s.damage.isClean)
+    }
+
+    /// One-piece skinned file: worn and damaged materials by name, a node switched off, and a helmet of two meshes that hang beside the skeleton.
+    func testEngineFileAndWornMaterials() throws {
+        let w = GLBWriter(), root = w.node("suit", ["extras": ["setpiece": ["version": 2, "helmet": "helmet"]]]), head = w.node("head", parent: root, at: V3(0, 1, 0)), helm = w.node("helmet", parent: head)
+        w.skins = [["joints": [head, helm]]]; w.materials = ["torso", "torso_worn", "torso_damaged", "leg", "leg_damaged"].map { ["name": $0] }
+        func mesh(_ j: UInt16, _ mat: Int) -> Int { w.meshes.append(["primitives": [["material": mat, "attributes": ["POSITION": w.vectors([V3(), V3(1, 0, 0), V3(0, 1, 0)]), "JOINTS_0": w.joints(Array(repeating: SIMD4(j, 0, 0, 0), count: 3)), "WEIGHTS_0": w.floats([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], "VEC4")]]]]); return w.meshes.count - 1 }
+        for (n, j, k) in [("armor_helmet", UInt16(1), 0), ("armor_helmet_soft", 0, 3), ("armor_top", 1, 0), ("dummy_head", 0, 3)] { _ = w.node(n, parent: root, ["mesh": mesh(j, k), "skin": 0]) }
+        _ = w.node("spare", parent: root, ["mesh": mesh(0, 0), "extras": ["hidden": true]])
+        let s = ModelScene(try GLTFLoader.load(w.data())); XCTAssertEqual(s.parts.filter(\.inHelmet).map(\.name).sorted(), ["armor_helmet", "armor_helmet_soft", "armor_top"]); XCTAssertNotNil(s.helmetNode)
+        XCTAssertEqual(s.items.count, 4, "the switched-off node stays off")
+        XCTAssertEqual([DamageState.intact, .worn, .dented].map { s.material(0, $0) }, [0, 1, 2]); XCTAssertEqual([DamageState.intact, .worn, .dented].map { s.material(3, $0) }, [3, 4, 4])
     }
 
     func testAssemblyEndsExactlyAssembled() throws {

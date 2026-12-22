@@ -15,6 +15,7 @@ import SwiftUI
     } }
 
     private static func shoot(_ a: AppState) async throws {
+        if env["VIEWER_SHOW"] == "pace" { return try await Pace.run(a) { try await open(a); try await act(a.session) } }
         if env["VIEWER_SHOW"] == "bench" { return try await bench(a) }
         guard let out = env["CAPTURE_RENDER"] else { throw LoadError.unreadable("CAPTURE_RENDER names no file") }
         let size = (env["VIEWER_SIZE"] ?? "1440x900").split(separator: "x").compactMap { Double($0) }, dark = env["VIEWER_APPEARANCE"] == "dark"
@@ -52,6 +53,12 @@ import SwiftUI
         let id: Int? = await withCheckedContinuation { k in v.pick(NSPoint(x: 1920, y: 1000)) { k.resume(returning: $0) } }; print("BENCH middle of the picture: \(id.map { scene.parts[$0].title } ?? "nothing")")
         for clear in [false, true] { print("BENCH saved \(s.screenshot(clear: clear)?.path ?? "nothing")") }
         print("BENCH saved \(await s.film(.turntable, seconds: 2)?.path ?? "nothing")"); if scene.assembly != nil { print("BENCH saved \(await s.film(.assembly, seconds: 2)?.path ?? "nothing")") }
+    }
+
+    private static func open(_ a: AppState) async throws {
+        guard let f = env["VIEWER_FILE"] else { throw LoadError.unreadable("VIEWER_FILE names no model") }
+        a.session.open(URL(fileURLWithPath: f)); try await wait(120) { if case .loading = a.session.phase { return false }; return true }
+        if case .failed(let why) = a.session.phase { throw LoadError.unreadable(why) }
     }
 
     private static func wait(_ seconds: Double, _ done: () -> Bool) async throws { let end = Date().addingTimeInterval(seconds); while !done() { if Date() > end { throw LoadError.unreadable("it took too long") }; try await Task.sleep(for: .milliseconds(50)) } }

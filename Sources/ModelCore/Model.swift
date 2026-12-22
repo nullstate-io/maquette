@@ -86,6 +86,7 @@ public struct Node {
     public var rest = TRS()
     public var mesh = -1, skin = -1
     public var weights: [Float] = []
+    public var hidden = false                  // the file switches it off (KHR_node_visibility, extras.hidden)
     public init() {}
 }
 

@@ -2,7 +2,7 @@ import Metal
 
 /// The pictures a frame passes through, for one output size.
 public final class Targets {
-    let width, height: Int
+    public let width, height: Int
     let color, colorMS, depthMS, depth, normal, ids, aoA, aoB, sum: MTLTexture
     let down, up: [MTLTexture]
 

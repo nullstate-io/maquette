@@ -139,6 +139,8 @@ public final class ModelScene {
     }
 
     /// World-space box of what is on show.
+    /// The model as it stands at rest, without props or wrecked stand-ins: what "show all" frames.
+    public private(set) lazy var homeBounds: Bounds = { let b = parts.filter { $0.wreckOf == nil && $0.prop == nil }.reduce(into: Bounds()) { $0.add($1.bounds) }; return b.isEmpty ? asset.restBounds : b }()
     public var bounds: Bounds { items.reduce(into: Bounds()) { if $1.ghost < 1 { $0.add($1.bounds) } } }
     public func bounds(of ids: Set<Int>) -> Bounds { items.reduce(into: Bounds()) { if ids.contains($1.part) || ids.contains(parts[$1.part].wreckOf ?? -9) { $0.add($1.bounds) } } }
 

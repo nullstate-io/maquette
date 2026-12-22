@@ -18,6 +18,6 @@ enum Theme: String { case light, dark, system
     var theme = Theme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .system { didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme"); NSApp.appearance = theme.appearance } }
     init() { let r = try? Renderer(); session = ViewerSession(renderer: r) }
 
-    func open(_ u: URL) { library.add([u]); viewing = true; session.open(u); NSDocumentController.shared.noteNewRecentDocumentURL(u) }
+    func open(_ u: URL) { library.add([u]); library.wasOpened(u); viewing = true; session.open(u); NSDocumentController.shared.noteNewRecentDocumentURL(u) }
     func showLibrary() { viewing = false; session.close() }
 }

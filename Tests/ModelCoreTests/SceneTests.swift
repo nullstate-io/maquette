@@ -94,13 +94,33 @@ final class LibraryTests: XCTestCase {
     func testIndexFollowsTheDiskAndLeavesFilesAlone() throws {
         let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString), models = root.appendingPathComponent("models"), store = LibraryStore(folder: root.appendingPathComponent("support")); defer { try? fm.removeItem(at: root) }
         try fm.createDirectory(at: models.appendingPathComponent("sub"), withIntermediateDirectories: true)
-        let a = models.appendingPathComponent("a.glb"), b = models.appendingPathComponent("sub/b.glb"); try TestFigure.write(to: a, detail: 3, textureSize: 8); try Data("junk".utf8).write(to: b); try Data().write(to: models.appendingPathComponent("notes.txt"))
+        let a = models.appendingPathComponent("a.glb"), b = models.appendingPathComponent("sub/broken.glb"); try TestFigure.write(to: a, detail: 3, textureSize: 8); try Data("junk".utf8).write(to: b); try Data().write(to: models.appendingPathComponent("notes.txt"))
         let before = try Data(contentsOf: a); var l = LibraryData(); l.folders = [models.path]; l = LibraryStore.refresh(l)
         XCTAssertEqual(l.entries.count, 2); XCTAssertEqual(l.entries[0].facts?.clips, 18); XCTAssertNotNil(l.entries[1].problem)
         l.entries[0].tags = ["armor"]; try store.save(l); XCTAssertEqual(store.load()?.entries[0].tags, ["armor"])
-        try fm.removeItem(at: b); l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.map(\.missing), [false, true]); XCTAssertEqual(try Data(contentsOf: a), before)
+        l.entries[1].opened = Date(); try fm.removeItem(at: b); l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.map(\.missing), [false, true]); XCTAssertEqual(try Data(contentsOf: a), before)
         l.removed.insert(l.entries.removeFirst().path); l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.count, 1, "taken out stays out")
         try Data("{".utf8).write(to: store.folder.appendingPathComponent("library.json")); XCTAssertNil(store.load()); XCTAssertTrue(try fm.contentsOfDirectory(atPath: store.folder.path).contains { $0.contains("unreadable") })
+    }
+
+    func testScratchStaysOutAndUnseenFilesLeave() throws {
+        for (p, v) in ["/w/suit.glb": false, "/w/dshot_ab12/m.glb": true, "/w/shoot_p72pk2ym/m.glb": true, "/w/tmp/a.glb": true, "/w/tmp-1/suit.glb": true, "/w/sub/temperature.glb": false, "/w/m.glb": false, "/w/out/suit/rifle.glb": false, "/w/.cache/a.glb": true, "/w/shots/hero.glb": false, "/w/tmp_suit.glb": true, "/w/template/chair.glb": false] { XCTAssertEqual(LibraryStore.isScratch(p, below: "/w"), v, p) }
+        XCTAssertFalse(LibraryStore.isScratch("/x/scratch/out/suit.glb", below: "/x/scratch/out"), "only names below the watched folder count")
+        let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString), d = root.appendingPathComponent("models"); defer { try? fm.removeItem(at: root) }
+        for p in ["suit.glb", "seen.glb", "kept.glb", "dshot_1/m.glb"] { let u = d.appendingPathComponent(p); try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try TestFigure.write(to: u, detail: 3, textureSize: 8) }
+        var l = LibraryData(); l.folders = [d.path]; l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.map(\.name).sorted(), ["kept", "seen", "suit"])
+        l.showsScratch = true; l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.count, 4); l.showsScratch = false; l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.count, 3)
+        l.entries[l.entries.firstIndex { $0.name == "seen" }!].opened = Date(); l.entries[l.entries.firstIndex { $0.name == "kept" }!].tags = ["x"]
+        for p in ["suit.glb", "seen.glb", "kept.glb"] { try fm.removeItem(at: d.appendingPathComponent(p)) }
+        l = LibraryStore.refresh(l); XCTAssertEqual(l.entries.map(\.name).sorted(), ["kept", "seen"], "never opened, not missed"); XCTAssertTrue(l.entries.allSatisfy(\.missing))
+        // an unplugged drive takes the whole folder with it: nothing is forgotten
+        var x = LibraryEntry(path: "/Volumes/gone/a.glb", folder: "/Volumes/gone"); x.bytes = 1; l.entries = [x]; l.folders = ["/Volumes/gone"]; XCTAssertEqual(LibraryStore.refresh(l).entries.count, 1)
+    }
+
+    func testSameNamesAreToldApart() {
+        func e(_ p: String) -> LibraryEntry { LibraryEntry(path: p, folder: nil) }
+        let a = [e("/m/out/suit/rifle.glb"), e("/m/old/suit/rifle.glb"), e("/m/x/rifle.glb"), e("/m/chair.glb"), e("/m/s/a.glb"), e("/m/s/a.usdz")], p = LibraryStore.places(a)
+        XCTAssertEqual(a.map { p[$0.id] }, ["out/suit", "old/suit", "x", nil, "a.glb", "a.usdz"])
     }
 
     func testFilterAndSort() {

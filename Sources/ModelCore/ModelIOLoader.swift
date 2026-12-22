@@ -151,7 +151,7 @@ public enum ModelIOLoader {
             }
             a.emissive = a.emissiveTexture != nil ? V3(1, 1, 1) : color(.emission) ?? V3()
             if let o = number(.opacity), o < 0.999 { a.baseColor.w = o; a.alpha = .blend }
-            if a.hasTextures || !m.properties(with: .metallic).isEmpty || (color(.baseColor).map { $0 != V3(1, 1, 1) } ?? false) { described.insert(model.materials.count) }
+            if a.hasTextures || !m.properties(with: .metallic).isEmpty || (color(.baseColor).map { $0 != V3(1, 1, 1) } ?? false) { described.insert(model.materials.count) } else { a.baseColor = Material().baseColor }
             model.materials.append(a); materials[ObjectIdentifier(m)] = model.materials.count - 1
             return model.materials.count - 1
         }

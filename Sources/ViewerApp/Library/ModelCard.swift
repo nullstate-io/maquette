@@ -19,6 +19,7 @@ struct ModelCard: View {
             Rectangle().fill(Color.braunSeam).frame(height: 1)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) { Text(entry.title).font(BraunFont.uiSemibold).lineLimit(1).truncationMode(.middle).help(entry.path); Spacer(minLength: 4); Text(entry.format).font(BraunFont.mono(size: 10.5)).foregroundStyle(Color.braunMuted) }
+                if let p = library.places[entry.id] { Text(p).font(.system(size: 12)).foregroundStyle(Color.braunInk).lineLimit(1).truncationMode(.head).help(entry.path) }
                 Text(facts).font(BraunFont.mono(size: 12)).foregroundStyle(Color.braunMuted).lineLimit(1)
                 if !entry.tags.isEmpty { HStack(spacing: 4) { ForEach(entry.tags.prefix(4), id: \.self) { Text($0).font(.system(size: 11)).padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.braunWell)) } } }
             }.padding(10).foregroundStyle(Color.braunInk)

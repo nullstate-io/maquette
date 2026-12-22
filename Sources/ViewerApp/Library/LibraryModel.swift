@@ -7,7 +7,9 @@ import Observation
 /// The library as the window shows it: the index, what is picked, and the pictures.
 @MainActor @Observable final class LibraryModel {
     enum Place: Hashable { case all, missing, folder(String), tag(String) }
-    private(set) var data = LibraryData()
+    private(set) var data = LibraryData() { didSet { places = LibraryStore.places(data.entries) } }
+    /// Where a model is, for the ones that share a name.
+    private(set) var places: [UUID: String] = [:]
     private(set) var busy = false
     private(set) var thumbs: [UUID: NSImage] = [:]
     private(set) var offers: [String] = []
@@ -61,6 +63,8 @@ import Observation
     func remove(_ e: LibraryEntry) { edit { d in d.entries.removeAll { $0.id == e.id }; d.removed.insert(e.path) }; thumbs[e.id] = nil }
     func removeMissing() { edit { $0.entries.removeAll(where: \.missing) }; place = .all }
     func removeFolder(_ f: String) { edit { d in d.folders.removeAll { $0 == f }; d.entries.removeAll { $0.folder == f && $0.tags.isEmpty } }; if place == .folder(f) { place = .all }; watch() }
+    func wasOpened(_ u: URL) { let p = u.standardizedFileURL.path; if data.entries.contains(where: { $0.path == p }) { edit { d in for i in d.entries.indices where d.entries[i].path == p { d.entries[i].opened = Date() } } } }
+    var showsScratch: Bool { get { data.showsScratch ?? false } set { edit { $0.showsScratch = newValue }; refresh() } }
     func dismiss(_ f: String) { edit { $0.dismissed.insert(f) } }
     func setTags(_ e: LibraryEntry, _ t: [String]) { edit { d in if let i = d.entries.firstIndex(where: { $0.id == e.id }) { d.entries[i].tags = t } }; if case .tag(let x) = place, !tags.contains(x) { place = .all } }
 

@@ -24,7 +24,7 @@ struct LibraryView: View {
         HStack(spacing: 10) {
             SearchBox("Search models, tags or a format", text: $library.search).focused($searching).frame(maxWidth: 300)
             Spacer(minLength: 8)
-            Menu { ForEach(LibrarySort.allCases, id: \.self) { s in Button { library.sort = s } label: { if s == library.sort { Label(s.title, systemImage: "checkmark") } else { Text(s.title) } } } }
+            Menu { ForEach(LibrarySort.allCases, id: \.self) { s in Button { library.sort = s } label: { if s == library.sort { Label(s.title, systemImage: "checkmark") } else { Text(s.title) } } }; Divider(); Toggle("Show scratch files", isOn: Binding(get: { library.showsScratch }, set: { library.showsScratch = $0 })) }
                 label: { Text("Sort by \(library.sort.title.lowercased())").font(BraunFont.ui) }.menuStyle(.borderlessButton).tint(Color.braunInk).fixedSize()
             Button { library.ascending.toggle() } label: { BraunIcon(library.ascending ? .chevronDown : .chevronDown, size: 14).rotationEffect(.degrees(library.ascending ? 180 : 0)).frame(width: 24, height: 28) }.buttonStyle(.plain).help(library.ascending ? "Smallest or first on top" : "Largest or last on top").accessibilityLabel("Turn the order around")
             Button("Add models or folders") { Panels.add(library) }.buttonStyle(BraunCapButtonStyle(isPrimary: true))

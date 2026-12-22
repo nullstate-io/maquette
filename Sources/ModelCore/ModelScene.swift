@@ -29,6 +29,8 @@ public final class ModelScene {
     public let looks: [DamageState: SetpieceExtras.StateLook]
     /// Per state, the material that stands in for a part's own: "<set>_worn", "<set>_damaged".
     public let damagedMaterials: [DamageState: [Int: Int]]
+    /// A lamp takes no damage of its own: it goes when the plate it is bolted to goes.
+    public let carriers: [Int: Int]
     public func material(_ m: Int, _ d: DamageState) -> Int { damagedMaterials[d]?[m] ?? m }
 
     // state the viewer sets
@@ -53,6 +55,15 @@ public final class ModelScene {
         assembly = Assembly(a, list); looks = a.setpiece.flatMap { $0.states.isEmpty ? nil : $0.states } ?? SetpieceExtras.StateLook.usual
         damage = Damage(list, states: DamageState.allCases.filter { [looks] d in d == .intact || looks[d] != nil || (d == .gone && looks[.wrecked] != nil) })
         helmetNode = a.setpiece?.helmet.flatMap { a.nodeByName[$0] }.flatMap { n in list.contains { $0.inHelmet } ? n : nil }
+        var bolted: [Int: Int] = [:]
+        for p in list where !p.takesDamage && p.wreckOf == nil && p.base.lowercased().contains("lamp") {
+            var best = Float.infinity
+            for q in list where q.takesDamage && q.wreckOf == nil && q.group == p.group {
+                let lo = q.bounds.lo, hi = q.bounds.hi, c = p.center, size = simd_length(hi - lo)
+                if size < best, c.x >= lo.x, c.y >= lo.y, c.z >= lo.z, c.x <= hi.x, c.y <= hi.y, c.z <= hi.z { best = size; bolted[p.id] = q.id }
+            }
+        }
+        carriers = bolted
         let names = Dictionary(a.materials.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { x, _ in x })
         func twins(_ ends: [String]) -> [Int: Int] { Dictionary(uniqueKeysWithValues: a.materials.enumerated().compactMap { i, m in ends.lazy.compactMap { names[m.name + $0] }.first.map { (i, $0) } }) }
         damagedMaterials = looks.mapValues { $0.material.isEmpty ? [:] : twins([$0.material, "_damaged"]) }   // older files have no "_worn"
@@ -93,6 +104,7 @@ public final class ModelScene {
             if owner < 0 { continue }
             let state = damage[owner], look = looks[state], wrecked = look?.wrecked == true
             if p.wreckOf != nil ? !wrecked : (state == .gone || (wrecked && p.wreck != nil)) { continue }
+            if let c = carriers[owner], damage[c] == .gone { continue }
             if hidden.contains(owner) { continue }
             let outside = !isolated.isEmpty && !isolated.contains(owner)
             if outside && !ghostRest { continue }

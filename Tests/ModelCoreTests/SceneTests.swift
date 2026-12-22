@@ -20,7 +20,7 @@ final class SceneTests: XCTestCase {
         s.damage.set([p.id], .gone); XCTAssertNil(item(p.id)); XCTAssertNil(item(p.wreck!))
         s.damage.reset(); XCTAssertNotNil(item(p.id)); XCTAssertTrue(s.damage.isClean)
         s.damage.randomize(4); let a = s.damage.state; s.damage.randomize(4); XCTAssertEqual(a, s.damage.state); XCTAssertFalse(a.isEmpty)
-        s.damage.setAll(1); XCTAssertTrue(s.damage.parts.allSatisfy { s.damage[$0] == .gone }); s.damage.setAll(0); XCTAssertTrue(s.damage.isClean)
+        s.damage.setAll(1); XCTAssertTrue(s.damage.parts.allSatisfy { s.damage[$0] == .gone }); XCTAssertEqual(s.damage.amount, 1, accuracy: 1e-5); s.damage.setAll(0); XCTAssertTrue(s.damage.isClean); XCTAssertEqual(s.damage.amount, 0)
     }
 
     /// One-piece skinned file: worn and damaged materials by name, a node switched off, and a helmet of two meshes that hang beside the skeleton.

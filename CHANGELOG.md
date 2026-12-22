@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-23)
+- The helmet lamp goes when the plate it is bolted to is gone, instead of floating with its beam on.
+- The Damage all slider follows damage set by area, by plate or at random.
+
 ## 0.2.0 (2026-12-23)
 - Posing: the second hand stays on the rifle or sledgehammer while you move the other one; hold on, let go, or as the clip says. Props fade in and out where a clip picks them up or puts them down.
 - Damage follows the model's own table of states: worn plates have their own look, and merged game-engine files take damage too. Files without a table work as before.

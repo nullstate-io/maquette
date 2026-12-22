@@ -28,6 +28,8 @@ public struct Damage {
     }
 
     public var available: Bool { !parts.isEmpty }
+    /// 0...1: how far the whole model is gone, for the slider after a change made elsewhere.
+    public var amount: Float { parts.isEmpty || states.count < 2 ? 0 : parts.reduce(0) { $0 + Float(states.firstIndex(of: self[$1]) ?? 0) } / Float(parts.count * (states.count - 1)) }
     public var isClean: Bool { state.isEmpty }
     public subscript(_ part: Int) -> DamageState { state[part] ?? .intact }
     public mutating func set(_ parts: [Int], _ s: DamageState) { let s = states.last { $0.rawValue <= s.rawValue } ?? .intact; for p in parts where self.parts.contains(p) { state[p] = s == .intact ? nil : s } }

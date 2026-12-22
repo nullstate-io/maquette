@@ -12,7 +12,11 @@ final class RealSuitTests: XCTestCase {
         for n in ["frame", "soft", "head"] { let i = names.firstIndex(of: n)!; XCTAssertEqual(s.material(i, .worn), i); XCTAssertEqual(s.material(i, .dented), i) }
         func sum() -> Float { s.update(); return s.items.filter { i in s.damage.parts.contains(i.part) }.reduce(0) { $0 + $1.weights.reduce(0, +) } }
         s.damage.set(s.damage.parts, .worn); XCTAssertEqual(sum(), 0); s.damage.set(s.damage.parts, .dented); XCTAssertGreaterThan(sum(), 5); print("suit: \(s.damage.parts.count) parts take damage, dents \(sum())")
-        s.damage.set(s.damage.parts, .gone); XCTAssertEqual(s.damage[s.damage.parts[0]], merged ? .dented : .gone)
+        s.damage.set(s.damage.parts, .gone); XCTAssertEqual(s.damage[s.damage.parts[0]], merged ? .dented : .gone); XCTAssertEqual(s.damage.amount, 1, accuracy: 1e-5)
+        if !merged {
+            func lamps() -> Int { s.update(); return s.items.filter { s.parts[$0.part].name.contains("lamp") }.count }
+            XCTAssertEqual(s.carriers.count, 2); XCTAssertEqual(lamps(), 0, "the lamp goes with its plate"); s.damage.reset(); XCTAssertEqual(lamps(), 2)
+        }
     }
     func testClipsChainAndIdle() throws {
         guard let f = ProcessInfo.processInfo.environment["VIEWER_SUIT"] else { throw XCTSkip("VIEWER_SUIT names no file") }

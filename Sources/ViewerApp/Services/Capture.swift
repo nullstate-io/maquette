@@ -78,7 +78,7 @@ import SwiftUI
             case "t": s.seek(Float(v) ?? 0)
             case "injured": s.setInjured(true)
             case "helmet": s.helmetIsOff = true; scene.helmetOff = Float(v) ?? 1
-            case "battle": s.damageSeed = UInt64(v) ?? 3; scene.damage.randomize(s.damageSeed)
+            case "battle": s.damageSeed = UInt64(v) ?? 3; scene.damage.randomize(s.damageSeed); s.damageAmount = scene.damage.amount
             case "damage": s.damageAll(Float(v) ?? 0.5)
             case "state": if let n = Int(v), let d = DamageState(rawValue: n) { s.setDamage(scene.damage.parts, d) }
             case "explode": s.explodeGoal = Float(v) ?? 1; scene.explode = s.explodeGoal

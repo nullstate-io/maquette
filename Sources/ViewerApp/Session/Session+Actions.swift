@@ -57,9 +57,9 @@ extension ViewerSession {
     func setLock(_ chain: Int, _ on: Bool) { guard let s = scene, let p = s.poser else { return }; p.setLock(chain, on, world: s.world); changed() }
 
     // damage
-    func setDamage(_ ids: [Int], _ d: DamageState) { scene?.damage.set(ids, d); changed() }
+    func setDamage(_ ids: [Int], _ d: DamageState) { scene?.damage.set(ids, d); damageAmount = scene?.damage.amount ?? 0; changed() }
     func hit(_ id: Int) { guard let s = scene else { return }; let o = s.parts[id].wreckOf ?? id; setDamage([o], s.damage.next(s.damage[o])) }
     func damageAll(_ x: Float) { damageAmount = x; scene?.damage.setAll(x, seed: damageSeed); changed() }
-    func battleDamage() { damageSeed = .random(in: 1...999_999); scene?.damage.randomize(damageSeed); changed() }
+    func battleDamage() { damageSeed = .random(in: 1...999_999); scene?.damage.randomize(damageSeed); damageAmount = scene?.damage.amount ?? 0; changed() }
     func repair() { damageAmount = 0; scene?.damage.reset(); changed() }
 }

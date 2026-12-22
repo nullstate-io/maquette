@@ -47,7 +47,7 @@ import SwiftUI
         try await Task.sleep(for: .seconds(1)); print("BENCH memory \(memory()), of it GPU \(s.renderer!.device.currentAllocatedSize / 1_000_000) MB")
         try await act(s); if env["VIEWER_DO"]?.contains("clip") == true { scene.player.playing = true; scene.player.loopOverride = true }
         let v = ModelNSView(s); v.scale = 1; v.setFrameSize(NSSize(width: 3840, height: 2160)); s.goal.fit(scene.homeBounds, aspect: s.aspect)
-        s.turntable = false; scene.player.playing = false; s.poseChanged = false; s.goal = s.frame.camera; var n = 0; while v.draw(1 / 60), n < 5000 { n += 1; await Task.yield() }; print("BENCH rests after \(n) beats")
+        s.turntable = false; scene.player.playing = false; s.poseChanged = false; s.goal = s.frame.camera; var n = 0; while v.draw(1 / 60), n < 5000 { n += 1; try await Task.sleep(for: .milliseconds(8)) }; print("BENCH rests after \(n) beats")
         let id: Int? = await withCheckedContinuation { k in v.pick(NSPoint(x: 1920, y: 1000)) { k.resume(returning: $0) } }; print("BENCH middle of the picture: \(id.map { scene.parts[$0].title } ?? "nothing")")
         for clear in [false, true] { print("BENCH saved \(s.screenshot(clear: clear)?.path ?? "nothing")") }
         print("BENCH saved \(await s.film(.turntable, seconds: 2)?.path ?? "nothing")"); if scene.assembly != nil { print("BENCH saved \(await s.film(.assembly, seconds: 2)?.path ?? "nothing")") }

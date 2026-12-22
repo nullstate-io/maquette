@@ -5,7 +5,7 @@ import simd
 
 final class SceneTests: XCTestCase {
     func testPartsGroupsAndZones() {
-        let s = Sample.scene(); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.title, "Plate, left"); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.zone, "thigh_l")
+        let s = Sample.scene(); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.title, "Thigh plate, left"); XCTAssertEqual(s.parts.first { $0.name == "thigh_plate_left" }?.zone, "thigh_l")
         XCTAssertEqual(s.damage.zones.count, 15); XCTAssertEqual(s.damage.zones.first?.name, "helmet"); XCTAssertEqual(s.props, ["rifle", "sledge"])
         XCTAssertTrue(s.items.allSatisfy { s.parts[$0.part].prop == nil && s.parts[$0.part].wreckOf == nil }); XCTAssertNotNil(s.helmetNode)
         XCTAssertEqual(s.damagedMaterial.count, 3)

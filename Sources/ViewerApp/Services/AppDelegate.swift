@@ -14,6 +14,7 @@ import SwiftUI
         NSApp.mainMenu = MainMenu.make(state); makeWindow(); state.library.start()
         show()
         waiting.forEach(open); waiting = []
+        if let t = ProcessInfo.processInfo.environment["VIEWER_TOUR"] { Tour.run(state, window, t) }
     }
     private func makeWindow() {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)

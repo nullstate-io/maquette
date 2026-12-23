@@ -1,6 +1,7 @@
 import AppKit
 import Fixtures
 import ModelCore
+import ModelRender
 import UniformTypeIdentifiers
 import XCTest
 @testable import ViewerApp
@@ -60,6 +61,16 @@ import XCTest
         g.mouse(.leftMouseDown, v, mid); g.mouse(.leftMouseUp, v, mid); try await g.until("click picks a part") { !s.selected.isEmpty }
         let corner = NSPoint(x: 5, y: 5); g.mouse(.leftMouseDown, v, corner); g.mouse(.leftMouseUp, v, corner); try await g.until("click beside it lets go") { s.selected.isEmpty }
         g.mouse(.mouseMoved, v, mid); try await g.until("hover names a part") { s.scene?.hovered != nil }
+    }
+
+    /// A drag or a change of look on a resting picture must be drawn on the very next frame, not once the hand stops.
+    func testDragShowsAtOnce() async throws {
+        let g = try Stage(); g.state.open(g.figure); let v = try await g.view(), s = g.state.session, mid = NSPoint(x: v.bounds.midX, y: v.bounds.midY); defer { g.end() }
+        g.rest(v); XCTAssertFalse(s.step(1 / 60), "at rest")
+        for _ in 0..<5 { g.drag(v, from: mid, by: NSPoint(x: 20, y: 0)); XCTAssertTrue(s.step(1 / 60), "drag") }
+        g.drag(v, from: mid, by: NSPoint(x: 20, y: 0), .shift); XCTAssertTrue(s.step(1 / 60), "Shift-drag")
+        s.frame.look = Look.named("night"); XCTAssertTrue(s.step(1 / 60), "look")
+        XCTAssertFalse(s.step(1 / 60), "and rests again")
     }
 
     func testDamageClickAndRigHandle() async throws {

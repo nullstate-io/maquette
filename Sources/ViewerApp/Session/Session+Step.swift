@@ -20,6 +20,8 @@ extension ViewerSession {
         if moving { s.update(); poseChanged = false }
         if ticked || moving { tick() }
 
+        if stirred { moving = true }
+        defer { stirred = false }                                // what this step sets itself is already counted
         var c = frame.camera
         if turntable { goal.azimuth += dt * 24; c.azimuth += dt * 24; moving = true }
         if c.approach(goal, 1 - exp(-dt * 11)) { moving = true }

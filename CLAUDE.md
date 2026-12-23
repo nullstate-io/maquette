@@ -13,3 +13,4 @@
 - `ViewerAppTests` runs the whole window without ordering it in. `AppDelegate.show()` is the only place that puts it on the screen; keep it so. Never start the binary by hand without `CAPTURE_OFFSCREEN=1`.
 - Damage looks come from `extras.setpiece.states` (material ending, dent, wrecked); `StateLook.usual` is for files without it.
 - The GPU timing tests fail when other jobs use the GPU. Check its load before believing them, and don't raise the limit.
+- `scripts/tour.py model.glb [app]` opens a real window for 45 seconds. Ask whoever is at the Mac first. Offscreen tests can't show that a picture reached the display: this can.

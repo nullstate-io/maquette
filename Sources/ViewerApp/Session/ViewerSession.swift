@@ -25,7 +25,8 @@ enum InspectorTab: String, CaseIterable { case view = "View", apart = "Take apar
     @ObservationIgnored var scene: ModelScene?
     @ObservationIgnored var model: RenderModel?
     @ObservationIgnored let renderer: Renderer?
-    @ObservationIgnored var frame = Frame() { didSet { wake() } }
+    @ObservationIgnored var frame = Frame() { didSet { stirred = true; wake() } }
+    @ObservationIgnored var stirred = false                 // the camera or the look was set by hand: show the next frame at once, don't wait for it to settle
     @ObservationIgnored var goal = Camera()
     @ObservationIgnored var wakeUp: () -> Void = {}         // set by the view that draws
     @ObservationIgnored var poseChanged = true               // the scene needs an update before the next frame

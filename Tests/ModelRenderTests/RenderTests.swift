@@ -30,7 +30,7 @@ final class RenderTests: XCTestCase {
     }
 
     func testTimeOfTheHeavySuit() throws {
-        let u = URL(fileURLWithPath: NSHomeDirectory() + "/work/scratch/setpiece-powerarmor/out/power-armor-high.glb"); try XCTSkipUnless(FileManager.default.fileExists(atPath: u.path))
+        guard let p = ProcessInfo.processInfo.environment["VIEWER_SUIT"] else { throw XCTSkip("VIEWER_SUIT names no file") }; let u = URL(fileURLWithPath: p)
         let s = ModelScene(try GLTFLoader.load(u)), m = try Self.renderer.load(s); s.update(); var f = Frame(); f.camera.fit(s.homeBounds, aspect: 1.4)
         save(try Self.renderer.image(s, m, f, width: 1400, height: 1000, samples: 0), "suit-live"); save(try Self.renderer.image(s, m, f, width: 1400, height: 1000, samples: 64), "suit-still")
         try time(s, m, "suit 4K", animate: false)

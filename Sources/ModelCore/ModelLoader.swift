@@ -18,7 +18,7 @@ public enum ModelLoader {
 public struct ModelFacts: Codable, Equatable, Sendable {
     public var triangles = 0, parts = 0, clips = 0, materials = 0, textures = 0
     public var title: String?
-    public var isSetpiece = false
+    public var hasExtras = false
     public init() {}
 
     public static func read(_ url: URL) throws -> ModelFacts {
@@ -45,7 +45,7 @@ public struct ModelFacts: Codable, Equatable, Sendable {
         var held = (parts: 0, triangles: 0)
         for n in j["nodes"].list { if let m = n["mesh"].int, tri.indices.contains(m), case let name = n["name"].string ?? "", !name.contains("__wrecked") {
                 if name.hasPrefix("prop_") { held.parts += 1; held.triangles += tri[m] } else { o.parts += 1; o.triangles += tri[m] } }
-            if n["extras"]["setpiece"].exists { o.isSetpiece = true; o.title = n["extras"]["setpiece"]["title"].string } }
+            let x = ModelExtras.block(n["extras"]); if x.exists { o.hasExtras = true; o.title = x["title"].string } }
         if o.parts == 0 { (o.parts, o.triangles) = held }
         o.clips = j["animations"].list.count; o.materials = j["materials"].list.count; o.textures = j["images"].list.count
         return o

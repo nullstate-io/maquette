@@ -1,9 +1,9 @@
 #!/bin/zsh
-# Builds the signed app into a folder outside the repo. It never touches /Applications.
+# Builds the app into a folder, ./build by default. It never touches /Applications.
 # usage: scripts/make-app.sh [folder]      SIGN="Developer ID…" for a real identity; ad hoc by default
 set -euo pipefail
 cd "${0:a:h}/.."
-OUT="${1:-$HOME/work/scratch/maquette}"; mkdir -p "$OUT"
+OUT="${1:-build}"; mkdir -p "$OUT"; OUT="${OUT:A}"
 read_info() { sed -n "s/.*static let $1 = \"\(.*\)\".*/\1/p" Sources/ModelCore/AppInfo.swift; }
 NAME="$(read_info name)"; ID="$(read_info bundleID)"; VERSION="$(<VERSION)"; BUILD="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 [[ -n "$NAME" && -n "$ID" ]] || { echo "no name or id in AppInfo.swift"; exit 1; }
@@ -11,7 +11,7 @@ NAME="$(read_info name)"; ID="$(read_info bundleID)"; VERSION="$(<VERSION)"; BUI
 swift build -c release --product ViewerApp --scratch-path "$OUT/build" -j 8 > "$OUT/app-build.log" 2>&1 || { grep "error:" "$OUT/app-build.log" | sort -u | head; exit 1; }
 STAGE="$(mktemp -d "$OUT/stage.XXXXXX")"; trap 'rm -rf "$STAGE"' EXIT
 C="$STAGE/$NAME.app/Contents"; mkdir -p "$C/MacOS" "$C/Resources"
-cp "$OUT/build/release/ViewerApp" "$C/MacOS/$NAME"
+cp "$OUT/build/release/ViewerApp" "$C/MacOS/$NAME"; strip -S -x "$C/MacOS/$NAME"      # no debug map: it holds this machine's paths
 cp -R Sources/ModelRender/Shaders Resources/Fonts "$C/Resources/"
 # In the temp folder: Xcode's shared icon helper may have been started by a sandboxed job that can't read this one.
 ICON="$(mktemp -d)"; trap 'rm -rf "$STAGE" "$ICON"' EXIT; mkdir "$ICON/out"; cp -R Resources/AppIcon.icon "$ICON/"

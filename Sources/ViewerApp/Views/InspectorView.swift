@@ -40,7 +40,7 @@ struct ViewTab: View {
                 ChoiceRow(items: Look.all.map { ($0.id, $0.title) }, on: f.look.id) { session.setLook(Look.named($0)) }
                 Named("Exposure", String(format: "%+.1f", f.exposure))
                 CapSlider("Exposure", value: Binding(get: { session.frame.exposure }, set: { v in session.edit { $0.exposure = v } }), in: -2...2, center: 0)
-                if session.model?.lampParts.isEmpty == false { Switch(session.scene?.helmetNode != nil || session.scene?.asset.setpiece != nil ? "Helmet lamp" : "Lamp", bind(\.lamp)) }
+                if session.model?.lampParts.isEmpty == false { Switch(session.scene?.helmetNode != nil || session.scene?.asset.extras != nil ? "Helmet lamp" : "Lamp", bind(\.lamp)) }
                 Switch("Floor", bind(\.floor))
                 if session.model?.hasBareMaterials == true { Switch("Fine surface grain", Binding(get: { f.detail > 0 }, set: { on in session.edit { $0.detail = on ? 0.8 : 0 } })) }
             }

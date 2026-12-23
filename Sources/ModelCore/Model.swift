@@ -124,7 +124,7 @@ public final class ModelAsset {
     public var images: [ImageSource] = []
     public var skins: [Skin] = []
     public var animations: [Animation] = []
-    public var setpiece: SetpieceExtras?
+    public var extras: ModelExtras?
     public var notes: [String] = []            // things that were skipped while loading, in plain words
     public var order: [Int] = []               // nodes, parents before children
     public init() {}

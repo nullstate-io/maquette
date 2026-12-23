@@ -26,7 +26,7 @@ public final class RigPoser {
 
     public init(_ a: ModelAsset, _ r: Rig) {
         asset = a; rig = r
-        props = (a.setpiece?.props.object ?? [:]).keys.sorted().compactMap { HeldProp(name: $0, a.setpiece!.props[$0], r) }
+        props = (a.extras?.props.object ?? [:]).keys.sorted().compactMap { HeldProp(name: $0, a.extras!.props[$0], r) }
         restQ = a.restWorld.map { simd_quatd($0.rotation) }
         restP = a.nodes.map { n in n.parent >= 0 ? simd_quatd(a.restWorld[n.parent].rotation) : simd_quatd(ix: 0, iy: 0, iz: 0, r: 1) }
         // the body handle moves the joint both legs hang from

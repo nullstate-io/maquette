@@ -12,7 +12,6 @@ import Observation
     private(set) var places: [UUID: String] = [:]
     private(set) var busy = false
     private(set) var thumbs: [UUID: NSImage] = [:]
-    private(set) var offers: [String] = []
     var place = Place.all
     var search = ""
     var sort = LibrarySort.name { didSet { UserDefaults.standard.set(sort.rawValue, forKey: "sort") } }
@@ -30,7 +29,6 @@ import Observation
         if let s = UserDefaults.standard.string(forKey: "sort").flatMap(LibrarySort.init) { sort = s; ascending = UserDefaults.standard.object(forKey: "ascending") as? Bool ?? true }
         if let d = store.load() { data = d } else { data.folders = [Self.home] }
         watch(); refresh()
-        Task.detached(priority: .utility) { let o = LibraryStore.setpieceFolders(); await MainActor.run { self.offers = o } }
     }
 
     // MARK: what to show
@@ -42,7 +40,6 @@ import Observation
     }
     var tags: [String] { Array(Set(data.entries.flatMap(\.tags))).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
     var missing: Int { data.entries.filter(\.missing).count }
-    var openOffers: [String] { offers.filter { !data.folders.contains($0) && !data.dismissed.contains($0) } }
     func count(_ p: Place) -> Int { switch p { case .all: data.entries.count; case .missing: missing; case .folder(let f): data.entries.filter { $0.path.hasPrefix(f + "/") }.count; case .tag(let t): data.entries.filter { $0.tags.contains(t) }.count } }
 
     // MARK: changes
@@ -55,7 +52,7 @@ import Observation
         var n = 0
         for u in urls.map(\.standardizedFileURL) {
             var dir: ObjCBool = false; guard FileManager.default.fileExists(atPath: u.path, isDirectory: &dir) else { continue }
-            if dir.boolValue, !ModelLoader.canLoad(u) { if !data.folders.contains(u.path) { edit { $0.folders.append(u.path); $0.dismissed.remove(u.path) }; n += 1; watch() } }
+            if dir.boolValue, !ModelLoader.canLoad(u) { if !data.folders.contains(u.path) { edit { $0.folders.append(u.path) }; n += 1; watch() } }
             else if ModelLoader.canLoad(u) { if !data.entries.contains(where: { $0.path == u.path }) { edit { $0.removed.remove(u.path); $0.entries.append(LibraryEntry(path: u.path, folder: nil)) }; n += 1 } }
         }
         if n > 0 { refresh() }; return n
@@ -65,7 +62,6 @@ import Observation
     func removeFolder(_ f: String) { edit { d in d.folders.removeAll { $0 == f }; d.entries.removeAll { $0.folder == f && $0.tags.isEmpty } }; if place == .folder(f) { place = .all }; watch() }
     func wasOpened(_ u: URL) { let p = u.standardizedFileURL.path; if data.entries.contains(where: { $0.path == p }) { edit { d in for i in d.entries.indices where d.entries[i].path == p { d.entries[i].opened = Date() } } } }
     var showsScratch: Bool { get { data.showsScratch ?? false } set { edit { $0.showsScratch = newValue }; refresh() } }
-    func dismiss(_ f: String) { edit { $0.dismissed.insert(f) } }
     func setTags(_ e: LibraryEntry, _ t: [String]) { edit { d in if let i = d.entries.firstIndex(where: { $0.id == e.id }) { d.entries[i].tags = t } }; if case .tag(let x) = place, !tags.contains(x) { place = .all } }
 
     func refresh() {

@@ -10,7 +10,7 @@ public struct Assembly {
     private var stepOf: [Int: Int] = [:]
 
     public init?(_ m: ModelAsset, _ parts: [Part]) {
-        guard let plan = m.setpiece?.assembly, !plan.isEmpty else { return nil }
+        guard let plan = m.extras?.assembly, !plan.isEmpty else { return nil }
         let rules = plan.map { ($0, Pattern($0.pattern)) }
         let shown = parts.filter { $0.wreckOf == nil && $0.prop == nil }
         var hit = [[Int]](repeating: [], count: rules.count), rest: [Int] = []

@@ -1,8 +1,12 @@
 import Foundation
 import simd
 
-/// `extras.setpiece`: what Setpiece writes into a model beyond plain glTF. Every field is optional; a missing one hides its control.
-public struct SetpieceExtras {
+/// `extras.maquette`: what a model can say about itself beyond plain glTF (docs/MODEL-DATA.md). `extras.setpiece`, the key the first models used, is read too. Every field is optional; a missing one hides its control.
+public struct ModelExtras {
+    static let keys = ["maquette", "setpiece"]
+    /// The block inside a node's, scene's or file's `extras`, under either name; nothing when there is none.
+    static func block(_ extras: JSON) -> JSON { keys.lazy.map { extras[$0] }.first { $0.exists } ?? JSON(nil) }
+
     public struct ClipInfo {
         public var title: String?, group: String?, loop: Bool?, next: String?, prop: String?
         public var events: [ClipEvent] = []

@@ -25,7 +25,7 @@ public struct Rig {
     public subscript(_ name: String) -> RigJoint? { joints.first { $0.name == name } }
 
     public static func build(_ m: ModelAsset) -> Rig? {
-        if let j = m.setpiece?.rig, j["joints"].list.count > 0, let r = fromExtras(j, m) { return r }
+        if let j = m.extras?.rig, j["joints"].list.count > 0, let r = fromExtras(j, m) { return r }
         return generic(m)
     }
 

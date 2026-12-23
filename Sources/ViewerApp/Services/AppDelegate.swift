@@ -32,7 +32,11 @@ import SwiftUI
     func applicationSupportsSecureRestorableState(_ a: NSApplication) -> Bool { true }
 
     static func registerFont() {
-        let u = Bundle.main.url(forResource: "Nullstate80Mono", withExtension: "ttf", subdirectory: "Fonts") ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../Resources/Fonts/Nullstate80Mono.ttf").standardized
+        var u = Bundle.main.url(forResource: "Nullstate80Mono", withExtension: "ttf", subdirectory: "Fonts")
+        #if DEBUG      // `swift run` has no app bundle. Left out of releases: it would put the build folder's path in the app.
+        u = u ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../Resources/Fonts/Nullstate80Mono.ttf").standardized
+        #endif
+        guard let u else { return }
         CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
     }
 }

@@ -1,11 +1,17 @@
 # Changelog
 
+## 0.2.4 (2026-12-23)
+- First public version, with a guide, a description of the model data and a download.
+- A model's own data is now called `extras.maquette`. The older name, `extras.setpiece`, still works.
+- The library no longer suggests folders of another app.
+- `scripts/make-app.sh` builds into `build/` unless told otherwise.
+
 ## 0.2.3 (2026-12-23)
 - Fixed: turning or moving a resting model with the mouse froze the picture until the hand stopped. It now follows on the next frame; so do changes of look.
 - `scripts/tour.py` times the real window: it plays seven scenes on the screen and measures when each picture reached the display.
 
 ## 0.2.2 (2026-12-23)
-- New app icon in the fleet's Braun look: a jointed figure on a turntable, clear in light, dark, tinted and clear styles. Its source is in `Resources/icon-src`.
+- New app icon: a jointed figure on a turntable, clear in light, dark, tinted and clear styles. Its source is in `Resources/icon-src`.
 - Moving pictures stay at full size while frames fit a 60 Hz beat. A lightly loaded GPU slows its clock, and the old limit mistook that for falling behind; it also never tried full size again.
 - `scripts/audit.py` checks ten scenes against 60 fps. `VIEWER_SHOWN_LOG=file` records when each picture reached the display.
 

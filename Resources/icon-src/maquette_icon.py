@@ -1,5 +1,5 @@
 """The app icon's object: a sculptor's jointed study on a turntable. Metres, Z up, front -Y.
-Run from the Setpiece repo: .venv/bin/python <this file> out.glb [voxel size]"""
+Needs Setpiece (github.com/nullstate-io/setpiece); run from its folder: .venv/bin/python <this file> out.glb [voxel size]"""
 import os, sys
 sys.path.insert(0, os.getcwd())
 from setpiece import sculpt as S

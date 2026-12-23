@@ -4,7 +4,7 @@ usage: audit.py model.glb [app binary] [WxH] [frames] [rate] [only these scenes,
 import os, re, subprocess, sys, time
 SCENES = {"turning": "", "punch": "clip=punch_1", "get up": "clip=getup_back", "sledge, wrecked": "state=3 clip=sledge_1", "rifle fire": "clip=fire_auto fire=1",
           "helmet off": "helmet=1 clip=idle_1", "exploded": "explode=1", "suit-up": "suit=20", "battle, injured": "battle=3 injured=1 clip=injured_idle_1", "skeleton": "skeleton=1 clip=sentry"}
-model = sys.argv[1]; app = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/work/scratch/maquette/Maquette.app/Contents/MacOS/Maquette")
+model = sys.argv[1]; app = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "../build/Maquette.app/Contents/MacOS/Maquette")
 size = sys.argv[3] if len(sys.argv) > 3 else "3840x2160"; frames = sys.argv[4] if len(sys.argv) > 4 else "300"; rate = sys.argv[5] if len(sys.argv) > 5 else "60"
 only = sys.argv[6].split(",") if len(sys.argv) > 6 else list(SCENES)
 

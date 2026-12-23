@@ -26,7 +26,7 @@ public final class ModelScene {
     public var damage: Damage
     public private(set) var explodeOffsets: [V3]?
     /// What each damage state does, from the file's own table when it has one.
-    public let looks: [DamageState: SetpieceExtras.StateLook]
+    public let looks: [DamageState: ModelExtras.StateLook]
     /// Per state, the material that stands in for a part's own: "<set>_worn", "<set>_damaged".
     public let damagedMaterials: [DamageState: [Int: Int]]
     /// A lamp takes no damage of its own: it goes when the plate it is bolted to goes.
@@ -52,9 +52,9 @@ public final class ModelScene {
     public init(_ a: ModelAsset) {
         let list = PartList.build(a)
         asset = a; parts = list; player = Player(a); poser = Rig.build(a).map { RigPoser(a, $0) }
-        assembly = Assembly(a, list); looks = a.setpiece.flatMap { $0.states.isEmpty ? nil : $0.states } ?? SetpieceExtras.StateLook.usual
+        assembly = Assembly(a, list); looks = a.extras.flatMap { $0.states.isEmpty ? nil : $0.states } ?? ModelExtras.StateLook.usual
         damage = Damage(list, states: DamageState.allCases.filter { [looks] d in d == .intact || looks[d] != nil || (d == .gone && looks[.wrecked] != nil) })
-        helmetNode = a.setpiece?.helmet.flatMap { a.nodeByName[$0] }.flatMap { n in list.contains { $0.inHelmet } ? n : nil }
+        helmetNode = a.extras?.helmet.flatMap { a.nodeByName[$0] }.flatMap { n in list.contains { $0.inHelmet } ? n : nil }
         var bolted: [Int: Int] = [:]
         for p in list where !p.takesDamage && p.wreckOf == nil && p.base.lowercased().contains("lamp") {
             var best = Float.infinity
@@ -178,7 +178,7 @@ public final class ModelScene {
         if let n = asset.nodes.firstIndex(where: { $0.name.lowercased().contains("muzzle") && $0.mesh < 0 }) { let w = world[n]; return (w.translation, w.rotation.act(V3(0, 0, 1))) }
         guard let q = activeProp, let p = parts.filter({ $0.prop == q }).max(by: { $0.bounds.radius < $1.bounds.radius }) else { return nil }
         let w = world[p.node], b = parts.filter { $0.prop == q }.reduce(into: Bounds()) { $0.add(asset.meshes[$1.mesh].bounds.transformed(w.inverse * world[$1.node])) }
-        if let m = asset.setpiece?.props[q]["muzzle"].v3?.fromPythonAxes { return (w.point(m), w.direction(V3(0, 0, 1)).unit) }
+        if let m = asset.extras?.props[q]["muzzle"].v3?.fromPythonAxes { return (w.point(m), w.direction(V3(0, 0, 1)).unit) }
         let s = b.size; var d = V3(); let ax = s.x > s.y && s.x > s.z ? 0 : s.y > s.z ? 1 : 2; d[ax] = 1
         // the grip sits near the origin, so the muzzle is the end farther from it
         if abs(b.lo[ax]) > abs(b.hi[ax]) { d = -d }

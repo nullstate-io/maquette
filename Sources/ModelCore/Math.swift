@@ -25,7 +25,7 @@ public extension SIMD3 where Scalar == Float {
     var unit: V3 { let l = simd_length(self); return l > 1e-12 ? self / l : V3(0, 1, 0) }
     var length: Float { simd_length(self) }
     var anyPerpendicular: V3 { simd_cross(self, abs(x) < 0.8 ? V3(1, 0, 0) : V3(0, 1, 0)).unit }
-    /// Setpiece's Python axes (z up, front -y) to glTF axes (y up, front +z).
+    /// Modeling axes (z up, front -y) to glTF axes (y up, front +z).
     var fromPythonAxes: V3 { V3(x, z, -y) }
     var isFinite: Bool { x.isFinite && y.isFinite && z.isFinite }
 }

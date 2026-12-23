@@ -9,7 +9,7 @@ final class LoaderTests: XCTestCase {
         let m = Sample.figure
         XCTAssertEqual(m.skins.count, 1); XCTAssertEqual(m.animations.count, 18); XCTAssertEqual(m.materials.count, 8)
         XCTAssertTrue(m.materials.contains { $0.emissive.x > 10 }, "emissive strength")
-        XCTAssertEqual(m.setpiece?.helmet, "helmet"); XCTAssertEqual(m.setpiece?.assembly.count, 12)
+        XCTAssertEqual(m.extras?.helmet, "helmet"); XCTAssertEqual(m.extras?.assembly.count, 12)
         XCTAssertGreaterThan(m.triangleCount, 5000); XCTAssertEqual(m.restBounds.size.y, 1.98, accuracy: 0.05)
         XCTAssertTrue(m.meshes.contains { $0.morphNames == ["dented"] && $0.primitives[0].morphs.count == 1 })
     }
@@ -82,7 +82,7 @@ final class LoaderTests: XCTestCase {
     func testFactsMatchTheModel() throws {
         let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".glb"); try TestFigure.write(to: u, detail: 4, textureSize: 8); defer { try? FileManager.default.removeItem(at: u) }
         let f = try ModelFacts.read(u), m = try ModelLoader.load(u)
-        let own = ModelScene(m).ownParts; XCTAssertEqual(f.triangles, own.reduce(0) { $0 + $1.triangles }, "wrecked twins are not counted"); XCTAssertEqual(f.parts, own.count); XCTAssertEqual(f.clips, 18); XCTAssertEqual(f.title, "Test figure"); XCTAssertTrue(f.isSetpiece)
+        let own = ModelScene(m).ownParts; XCTAssertEqual(f.triangles, own.reduce(0) { $0 + $1.triangles }, "wrecked twins are not counted"); XCTAssertEqual(f.parts, own.count); XCTAssertEqual(f.clips, 18); XCTAssertEqual(f.title, "Test figure"); XCTAssertTrue(f.hasExtras)
     }
 
     func testSparseStripsAndInterleaving() throws {
@@ -104,7 +104,7 @@ final class LoaderTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: dir) }
         func triangle(_ w: GLBWriter) { w.meshes = [["primitives": [["attributes": ["POSITION": w.vectors([V3(), V3(1, 0, 0), V3(0, 1, 0)])]]]]] }
         let suit = GLBWriter(); triangle(suit); let h = 0.7071068
-        let root = suit.node("suit", ["extras": ["setpiece": ["version": 2, "props": ["rifle": ["hand": "right", "in_socket": ["pos": [0.1, -0.2, 0.3], "quat": [h, 0, 0, h]]]]]]])
+        let root = suit.node("suit", ["extras": ["maquette": ["version": 2, "props": ["rifle": ["hand": "right", "in_socket": ["pos": [0.1, -0.2, 0.3], "quat": [h, 0, 0, h]]]]]]])
         _ = suit.node("body", parent: root, ["mesh": 0]); _ = suit.node("socket_grip_right", parent: root, at: V3(1, 2, 3))
         let gun = GLBWriter(); triangle(gun); _ = gun.node("prop_rifle_barrel", ["mesh": 0])
         let u = dir.appendingPathComponent("suit.glb"); try suit.data().write(to: u); XCTAssertEqual(ModelScene(try ModelLoader.load(u)).props, [])

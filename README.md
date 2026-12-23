@@ -4,7 +4,7 @@
 
 ![A suit of power armor in Maquette: five poses, five steps of taking it apart, and five states of damage](docs/images/armor.jpg)
 
-*One model in Maquette: posed by its animations, taken apart, and damaged. The armor is Ian Miles Cheong's fan tribute to Fallout's Power Armor. Thank you to Bethesda for keeping Fallout alive.*
+*One model in Maquette: posed by its animations, taken apart, and damaged. The armor is my fan tribute to Fallout's Power Armor. Thank you to Bethesda for keeping Fallout alive.*
 
 Quick Look shows a model from the outside. A full 3D suite shows everything, once you have imported the file, set up lights and found the right panel. Maquette sits between the two: open a file and it is lit, sorted into parts and ready to inspect. Your files are only ever read, never changed.
 
@@ -110,4 +110,4 @@ Swift, SwiftUI and a Metal renderer of its own, with no web view and no third-pa
 
 Maquette was created by Ian Miles Cheong.
 
-MIT, Copyright (c) 2026 Ian Miles Cheong. See [`LICENSE`](LICENSE). The armor in the pictures, a fan tribute to Fallout's Power Armor, isn't part of this repository, and the license doesn't cover it.
+MIT, Copyright (c) 2026 Ian Miles Cheong. See [`LICENSE`](LICENSE). The armor in the pictures, my fan tribute to Fallout's Power Armor, isn't part of this repository, and the license doesn't cover it.

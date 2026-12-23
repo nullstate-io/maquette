@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.7 (2026-12-23)
+- The license file no longer mentions third-party code. Maquette has none.
+
 ## 0.2.6 (2026-12-23)
 - The download is signed with a Developer ID and notarized by Apple, so macOS no longer blocks it.
 - `scripts/notarize.sh` signs and notarizes a build.

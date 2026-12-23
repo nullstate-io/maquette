@@ -2,9 +2,13 @@
 
 **A native Mac app for looking at 3D models properly: a library for the ones you have, and a viewer that can take them apart, pose them, play their animations and beat them up.**
 
-![Posing a figure with inverse kinematics](docs/images/rig.jpg)
+![A suit of power armor in Maquette: five poses, five steps of taking it apart, and five states of damage](docs/images/armor.jpg)
+
+*One model in Maquette: posed by its animations, taken apart, and damaged. The power armor is Ian Miles Cheong's own character.*
 
 Quick Look shows a model from the outside. A full 3D suite shows everything, once you have imported the file, set up lights and found the right panel. Maquette sits between the two: open a file and it is lit, sorted into parts and ready to inspect. Your files are only ever read, never changed.
+
+![Posing the test figure with inverse kinematics](docs/images/rig.jpg)
 
 ## What it's for
 
@@ -22,7 +26,7 @@ Quick Look shows a model from the outside. A full 3D suite shows everything, onc
 | ![Playing a clip](docs/images/animate.jpg) | ![Damage by plate](docs/images/damage.jpg) |
 | **Animate.** Clips by group, looping, crossfades, random idling, and things held in the hand. | **Damage.** Intact, worn, dented, wrecked or gone, for each plate, each area or the whole model. |
 
-The armored figure is the test model that comes with the app. The others in the library picture are [Khronos sample models](https://github.com/KhronosGroup/glTF-Sample-Assets) in the public domain (CC0).
+The blocky figure is the test model that comes with the app. The others in the library picture are [Khronos sample models](https://github.com/KhronosGroup/glTF-Sample-Assets) in the public domain (CC0).
 
 **Rig.** Drag a hand, a foot, the hips or the gaze, and the joints follow within their limits. It works on top of a playing clip, and feet can be locked to the floor.
 
@@ -34,7 +38,7 @@ The armored figure is the test model that comes with the app. The others in the 
 
 You need a Mac with Apple silicon and macOS 15 or later.
 
-**Download:** take `Maquette-0.2.5.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app isn't notarized by Apple, so macOS blocks it the first time. After that first try, open System Settings, go to Privacy & Security, and choose Open Anyway.
+**Download:** take `Maquette-0.2.6.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app is notarized by Apple, so it opens like any other download: macOS asks once whether you want to open it.
 
 **Or build it yourself**, with Xcode 27 or later:
 
@@ -47,7 +51,7 @@ open build/Maquette.app
 
 ## Try it in a minute
 
-No model at hand? Maquette can write one that uses every feature, the armored figure in the pictures above:
+No model at hand? Maquette can write one that uses every feature, the blocky figure in the pictures above:
 
 ```sh
 mkdir -p ~/Models
@@ -106,4 +110,4 @@ Swift, SwiftUI and a Metal renderer of its own, with no web view and no third-pa
 
 Maquette was created by Ian Miles Cheong.
 
-MIT, Copyright (c) 2026 Ian Miles Cheong. See [`LICENSE`](LICENSE).
+MIT, Copyright (c) 2026 Ian Miles Cheong. See [`LICENSE`](LICENSE). The power armor in the pictures is a separate work: it isn't part of this repository, and the license doesn't cover it.

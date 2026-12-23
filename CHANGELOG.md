@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 (2026-12-23)
+- The download is signed with a Developer ID and notarized by Apple, so macOS no longer blocks it.
+- `scripts/notarize.sh` signs and notarizes a build.
+
 ## 0.2.5 (2026-12-23)
 - Maquette now has the MIT license. The About window credits its creator, Ian Miles Cheong.
 

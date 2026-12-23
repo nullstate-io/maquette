@@ -38,7 +38,7 @@ The blocky figure is the test model that comes with the app. The others in the l
 
 You need a Mac with Apple silicon and macOS 15 or later.
 
-**Download:** take `Maquette-0.2.6.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app is notarized by Apple, so it opens like any other download: macOS asks once whether you want to open it.
+**Download:** take `Maquette-0.2.7.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app is notarized by Apple, so it opens like any other download: macOS asks once whether you want to open it.
 
 **Or build it yourself**, with Xcode 27 or later:
 

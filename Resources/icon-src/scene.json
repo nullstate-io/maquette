@@ -1,0 +1,16 @@
+{
+  "subject": "obj.glb",
+  "shot": "hero",
+  "view": {"azimuth": 24, "elevation": 14, "fill": 0.92, "focal_mm": 100, "dof": "deep"},
+  "stage": "transparent",
+  "lighting": {"rig": "softbox_key", "intensity": 1.05, "key_side": "left", "rim": 1.4},
+  "materials": {
+    "cream": {"base": [0.70, 0.675, 0.63], "roughness": 0.42},
+    "charcoal": {"base": [0.026, 0.028, 0.032], "roughness": 0.42},
+    "orange": {"base": [0.84, 0.21, 0.012], "roughness": 0.36}
+  },
+  "size": [2048, 2048],
+  "quality": "final",
+  "qa": false,
+  "output": "obj.png"
+}

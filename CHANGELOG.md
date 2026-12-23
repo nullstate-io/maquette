@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 (2026-12-23)
+- New app icon in the fleet's Braun look: a jointed figure on a turntable, clear in light, dark, tinted and clear styles. Its source is in `Resources/icon-src`.
+- Moving pictures stay at full size while frames fit a 60 Hz beat. A lightly loaded GPU slows its clock, and the old limit mistook that for falling behind; it also never tried full size again.
+- `scripts/audit.py` checks ten scenes against 60 fps. `VIEWER_SHOWN_LOG=file` records when each picture reached the display.
+
 ## 0.2.1 (2026-12-23)
 - The helmet lamp goes when the plate it is bolted to is gone, instead of floating with its beam on.
 - The Damage all slider follows damage set by area, by plate or at random.

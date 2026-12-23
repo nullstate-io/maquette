@@ -13,7 +13,10 @@ STAGE="$(mktemp -d "$OUT/stage.XXXXXX")"; trap 'rm -rf "$STAGE"' EXIT
 C="$STAGE/$NAME.app/Contents"; mkdir -p "$C/MacOS" "$C/Resources"
 cp "$OUT/build/release/ViewerApp" "$C/MacOS/$NAME"
 cp -R Sources/ModelRender/Shaders Resources/Fonts "$C/Resources/"
-xcrun actool Resources/AppIcon.icon --compile "$C/Resources" --app-icon AppIcon --platform macosx --minimum-deployment-target 15.0 --output-partial-info-plist "$STAGE/icon.plist" --errors --output-format human-readable-text > "$OUT/icon.log" 2>&1 || { cat "$OUT/icon.log"; exit 1; }
+# In the temp folder: Xcode's shared icon helper may have been started by a sandboxed job that can't read this one.
+ICON="$(mktemp -d)"; trap 'rm -rf "$STAGE" "$ICON"' EXIT; mkdir "$ICON/out"; cp -R Resources/AppIcon.icon "$ICON/"
+(cd "$ICON" && xcrun actool "$ICON/AppIcon.icon" --compile "$ICON/out" --app-icon AppIcon --platform macosx --minimum-deployment-target 15.0 --output-partial-info-plist "$ICON/icon.plist" --errors --output-format human-readable-text) > "$OUT/icon.log" 2>&1 || { cat "$OUT/icon.log"; exit 1; }
+cp "$ICON"/out/* "$C/Resources/"
 
 cat > "$C/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>

@@ -10,6 +10,7 @@ final class ModelNSView: NSView {
     private let layerM = CAMetalLayer()
     private var link: CADisplayLink?, targets: Targets?, drawn: Targets?, last: CFTimeInterval = 0, owed: Float = 0
     private(set) var ease = Ease()
+    private let log = ShownLog()
     var scale: CGFloat = 2                          // without a window
     /// Milliseconds the last frame spent on: moving the scene, waiting for a slot, waiting for a drawable, encoding.
     private(set) var spent = (step: 0.0, slot: 0.0, drawable: 0.0, encode: 0.0)
@@ -61,7 +62,7 @@ final class ModelNSView: NSView {
         let show = moving || session.still >= Self.hold
         guard show else { r.encode(cb, s, m, f, T, output: nil); cb.commit(); return true }
         let t1 = CACurrentMediaTime(); guard let d = layerM.nextDrawable() else { return true }
-        let t2 = CACurrentMediaTime(); r.encode(cb, s, m, f, T, output: d.texture); cb.present(d); cb.commit()
+        let t2 = CACurrentMediaTime(); r.encode(cb, s, m, f, T, output: d.texture); log?.add(d, moving: moving, size: moving ? ease.size : 1); cb.present(d); cb.commit()
         spent.slot = r.slotWait * 1000; spent.drawable = (t2 - t1) * 1000; spent.encode = (CACurrentMediaTime() - t2) * 1000 - spent.slot
         return session.still < Self.average
     }
@@ -146,10 +147,12 @@ final class ModelNSView: NSView {
 }
 
 /// Keeps motion smooth when the GPU is slow or busy with other work: moving pictures are drawn smaller and stretched, a picture at rest never is.
+/// A lightly loaded GPU slows its own clock until a frame nearly fills the beat, so a long frame alone proves little: the budget sits just under a 60 Hz beat,
+/// and full size is tried again after a while, later each time it didn't hold.
 struct Ease {
-    static let sizes: [Double] = [1, 0.75, 0.55], budget = 0.012            // seconds of GPU time a moving frame may take
+    static let sizes: [Double] = [1, 0.75, 0.55], budget = 0.015            // seconds of GPU time a moving frame may take
     private(set) var level = 0, load = 0.0
-    private var beats = 0
+    private var beats = 0, patience = 90
     var targets: Targets?
     var size: Double { Self.sizes[level] }
 
@@ -157,11 +160,21 @@ struct Ease {
         guard gpu > 0, gpu < 1 else { return }
         load = load == 0 ? gpu : load * 0.8 + gpu * 0.2; beats += 1
         guard beats > 12 else { return }                                    // let a change show before the next one
-        if load > Self.budget, level < Self.sizes.count - 1 { level += 1; load = 0; beats = 0; targets = nil }
-        else if level > 0, beats > 90, load * pow(Self.sizes[level - 1] / size, 2) < Self.budget * 0.75 { level -= 1; load = 0; beats = 0; targets = nil }
+        if load > Self.budget, level < Self.sizes.count - 1 { if beats < 90 { patience = min(patience * 2, 1440) }; level += 1; load = 0; beats = 0; targets = nil }
+        else if level > 0, beats > patience, load < Self.budget * 0.8 { level -= 1; load = 0; beats = 0; targets = nil }
+        else if level == 0, beats > 600 { patience = 90 }
     }
     mutating func rest() { beats = 0 }
     mutating func targets(_ r: Renderer, _ w: Int, _ h: Int) -> Targets? { if targets == nil { targets = r.targets(Int(Double(w) * size), Int(Double(h) * size)) }; return targets }
+}
+
+/// VIEWER_SHOWN_LOG=file: when each picture really reached the display, one line each (seconds, moving, size). For timing the real window.
+final class ShownLog: @unchecked Sendable {
+    private let file: FileHandle
+    init?() {
+        guard let p = ProcessInfo.processInfo.environment["VIEWER_SHOWN_LOG"], FileManager.default.createFile(atPath: p, contents: nil), let f = FileHandle(forWritingAtPath: p) else { return nil }; file = f
+    }
+    func add(_ d: CAMetalDrawable, moving: Bool, size: Double) { d.addPresentedHandler { [file] d in try? file.write(contentsOf: Data("\(d.presentedTime) \(moving ? 1 : 0) \(size)\n".utf8)) } }
 }
 
 struct ModelView: NSViewRepresentable {

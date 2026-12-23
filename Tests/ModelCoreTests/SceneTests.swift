@@ -25,7 +25,7 @@ final class SceneTests: XCTestCase {
 
     /// One-piece skinned file: worn and damaged materials by name, a node switched off, and a helmet of two meshes that hang beside the skeleton.
     func testEngineFileAndWornMaterials() throws {
-        let w = GLBWriter(), root = w.node("suit", ["extras": ["setpiece": ["version": 2, "helmet": "helmet"]]]), head = w.node("head", parent: root, at: V3(0, 1, 0)), helm = w.node("helmet", parent: head)
+        let w = GLBWriter(), root = w.node("suit", ["extras": ["maquette": ["version": 2, "helmet": "helmet"]]]), head = w.node("head", parent: root, at: V3(0, 1, 0)), helm = w.node("helmet", parent: head)
         w.skins = [["joints": [head, helm]]]; w.materials = ["torso", "torso_worn", "torso_damaged", "leg", "leg_damaged"].map { ["name": $0] }
         func mesh(_ j: UInt16, _ mat: Int) -> Int { w.meshes.append(["primitives": [["material": mat, "attributes": ["POSITION": w.vectors([V3(), V3(1, 0, 0), V3(0, 1, 0)]), "JOINTS_0": w.joints(Array(repeating: SIMD4(j, 0, 0, 0), count: 3)), "WEIGHTS_0": w.floats([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], "VEC4")]]]]); return w.meshes.count - 1 }
         for (n, j, k) in [("armor_helmet", UInt16(1), 0), ("armor_helmet_soft", 0, 3), ("armor_top", 1, 0), ("dummy_head", 0, 3)] { _ = w.node(n, parent: root, ["mesh": mesh(j, k), "skin": 0]) }

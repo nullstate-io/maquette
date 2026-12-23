@@ -1,12 +1,12 @@
 import ModelCore
 import XCTest
 
-/// Runs against a real Setpiece file when VIEWER_SUIT names one; skipped otherwise.
+/// Runs against a real model when VIEWER_SUIT names one; skipped otherwise.
 final class RealSuitTests: XCTestCase {
     /// The file's own table of damage states decides what the control offers and what each state does.
     func testStatesTable() throws {
         guard let f = ProcessInfo.processInfo.environment["VIEWER_SUIT"] else { throw XCTSkip("VIEWER_SUIT names no file") }
-        let s = ModelScene(try ModelLoader.load(URL(fileURLWithPath: f))), table = s.asset.setpiece!.states, merged = s.parts.contains { $0.name == "armor_torso" }; let names = s.asset.materials.map(\.name)
+        let s = ModelScene(try ModelLoader.load(URL(fileURLWithPath: f))), table = s.asset.extras!.states, merged = s.parts.contains { $0.name == "armor_torso" }; let names = s.asset.materials.map(\.name)
         XCTAssertEqual(s.looks, table); XCTAssertEqual(s.damage.states, merged ? [.intact, .worn, .dented] : DamageState.allCases); XCTAssertTrue(s.damage.available)
         for n in ["helmet", "torso", "backpack", "arm", "arm_right", "leg", "leg_right"] { let i = names.firstIndex(of: n)!; XCTAssertEqual(names[s.material(i, .worn)], n + "_worn"); XCTAssertEqual(names[s.material(i, .dented)], n + "_damaged") }
         for n in ["frame", "soft", "head"] { let i = names.firstIndex(of: n)!; XCTAssertEqual(s.material(i, .worn), i); XCTAssertEqual(s.material(i, .dented), i) }

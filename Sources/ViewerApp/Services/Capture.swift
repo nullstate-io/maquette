@@ -29,7 +29,7 @@ import SwiftUI
             guard let f = env["VIEWER_FILE"] else { throw LoadError.unreadable("VIEWER_FILE names no model") }
             a.viewing = true; let s = a.session; s.open(URL(fileURLWithPath: f)); try await wait(120) { if case .loading = s.phase { return false }; return true }
             if s.phase == .ready { try await act(s); let v = h.frame.size; let W = v.width - (s.showsParts && s.scene!.visibleParts.count > 1 ? 241 : 0) - 301, H = v.height - 67 - (Transport.shows(s.scene!) ? 62 : 0)
-                s.aspect = Float(W / H); s.goal.fit(s.goalBounds, aspect: s.aspect, margin: s.goalBounds == s.scene!.homeBounds ? 1.03 : 1.2); s.frame.camera = s.goal; _ = s.step(0); s.scene!.update()
+                s.aspect = Float(W / H); s.goal.fit(s.goalBounds, aspect: s.aspect, margin: s.goalBounds == s.scene!.homeBounds ? 1.03 : 1.2); s.goal.distance /= env["VIEWER_ZOOM"].flatMap(Float.init) ?? 1; s.frame.camera = s.goal; _ = s.step(0); s.scene!.update()
                 var fr = s.frame; fr.outline = true; a.capture = try s.renderer!.image(s.scene!, s.model!, fr, width: Int(W * 2), height: Int(H * 2), samples: fr.flash > 0 ? 0 : 64); s.changed() }
         }
         try await Task.sleep(for: .milliseconds(Int(env["VIEWER_SETTLE"] ?? "") ?? 600))

@@ -21,7 +21,7 @@ public struct Part: Identifiable {
 
 public enum PartList {
     public static func build(_ m: ModelAsset) -> [Part] {
-        let x = m.setpiece
+        let x = m.extras
         var parts: [Part] = []
         var helmetNodes = Set<Int>()
         if let h = x?.helmet, let n = m.nodeByName[h] { var s = [n]; while let k = s.popLast() { helmetNodes.insert(k); s.append(contentsOf: m.nodes[k].children) } }
@@ -78,7 +78,7 @@ public enum PartList {
 
     /// Groups: the extras' areas, else the first word of the names when that makes sense, else the parent part.
     private static func groups(_ parts: inout [Part], _ m: ModelAsset) {
-        let areas = m.setpiece?.areas ?? [:]
+        let areas = m.extras?.areas ?? [:]
         let heads = Dictionary(grouping: parts.filter { $0.wreckOf == nil }) { $0.base.split(separator: "_").first.map(String.init) ?? "" }
         let byName = parts.count >= 12 && heads.count >= 2 && heads.count * 3 <= parts.count
         // a rifle on its own is the model, not something in a hand

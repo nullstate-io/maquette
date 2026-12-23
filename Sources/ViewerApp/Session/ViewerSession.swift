@@ -78,7 +78,7 @@ enum InspectorTab: String, CaseIterable { case view = "View", apart = "Take apar
     struct Loaded: @unchecked Sendable { let scene: ModelScene, model: RenderModel }
 
     func show(_ l: Loaded) {
-        scene = l.scene; model = l.model; title = l.scene.asset.setpiece?.title ?? title
+        scene = l.scene; model = l.model; title = l.scene.asset.extras?.title ?? title
         frame = Frame(); if let id = UserDefaults.standard.string(forKey: "look") { frame.look = Look.named(id) }
         goal = Camera(); goal.fit(l.scene.homeBounds, aspect: aspect); frame.camera = goal; phase = .ready
         if !tabs.contains(tab) { tab = .view }

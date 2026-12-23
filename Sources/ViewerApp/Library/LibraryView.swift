@@ -35,7 +35,6 @@ struct LibraryView: View {
         let list = library.shown
         ScrollView {
             VStack(spacing: 14) {
-                ForEach(library.openOffers, id: \.self) { f in offer(f) }
                 if list.isEmpty { empty } else {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 212, maximum: 300), spacing: 14, alignment: .top)], spacing: 14) {
                         ForEach(list) { e in ModelCard(entry: e, image: library.thumbs[e.id], picked: library.picked == e.id, library: library) { open(e.url) } }
@@ -43,14 +42,6 @@ struct LibraryView: View {
                 }
             }.padding(16)
         }.onTapGesture { library.picked = nil }
-    }
-
-    private func offer(_ f: String) -> some View {
-        HStack(spacing: 10) {
-            BraunIcon(.folder, size: 16)
-            Text("Setpiece saves models in \(Text((f as NSString).abbreviatingWithTildeInPath).font(BraunFont.mono(size: 12)))").font(BraunFont.ui).foregroundStyle(Color.braunInk).lineLimit(1).truncationMode(.middle)
-            Spacer(); Button("Watch this folder") { library.add([URL(fileURLWithPath: f)]) }.buttonStyle(BraunCapButtonStyle()); Button("No thanks") { library.dismiss(f) }.buttonStyle(.plain).font(BraunFont.ui).foregroundStyle(Color.braunMuted)
-        }.padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Color.braunCard)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.braunSeam))
     }
 
     private var empty: some View {

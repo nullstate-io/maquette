@@ -7,13 +7,13 @@ public enum Explode {
         var out = [V3](repeating: V3(), count: parts.count)
         let live = parts.filter { $0.wreckOf == nil && $0.prop == nil }
         guard live.count > 1 else { return out }
-        if case .parts(let t) = m.setpiece?.explode {
+        if case .parts(let t) = m.extras?.explode {
             for p in parts { if let v = t[p.name] { out[p.id] = v } else if var v = t[p.base] { if p.side == "right" { v.x = -v.x }; out[p.id] = v } }
         } else {
             var home = [V3](repeating: V3(), count: parts.count)
             let all = live.reduce(into: Bounds()) { $0.add($1.bounds) }, C = all.center
             var rules: [(Pattern, V3)] = []
-            if case .rules(let r) = m.setpiece?.explode { rules = r.map { (Pattern($0.pattern), $0.offset) } }
+            if case .rules(let r) = m.extras?.explode { rules = r.map { (Pattern($0.pattern), $0.offset) } }
             for p in live {
                 var o = rules.first { $0.0.matches(p.base) }?.1 ?? V3()
                 if p.side == "right" { o.x = -o.x }

@@ -20,17 +20,17 @@ public enum GLTFLoader {
         try m.finish()
         try GLTFAnimations.read(f, m)
         guard m.nodes.contains(where: { $0.mesh >= 0 }), m.triangleCount > 0 else { throw LoadError.empty }
-        m.setpiece = extras(f, m)
+        m.extras = extras(f, m)
         return m
     }
 
     /// Extras may sit on the scene's root node, the scene, the asset or the file itself.
-    private static func extras(_ f: GLTFFile, _ m: ModelAsset) -> SetpieceExtras? {
-        var places = m.order.map { f.json["nodes"][$0]["extras"]["setpiece"] }
-        places += f.json["scenes"].list.map { $0["extras"]["setpiece"] } + [f.json["extras"]["setpiece"], f.json["asset"]["extras"]["setpiece"]]
+    private static func extras(_ f: GLTFFile, _ m: ModelAsset) -> ModelExtras? {
+        var places = m.order.map { ModelExtras.block(f.json["nodes"][$0]["extras"]) }
+        places += f.json["scenes"].list.map { ModelExtras.block($0["extras"]) } + [ModelExtras.block(f.json["extras"]), ModelExtras.block(f.json["asset"]["extras"])]
         for p in places {
-            if p.object != nil { return SetpieceExtras(p) }
-            if let s = p.string, let j = try? JSON(data: Data(s.utf8)), j.object != nil { return SetpieceExtras(j) }
+            if p.object != nil { return ModelExtras(p) }
+            if let s = p.string, let j = try? JSON(data: Data(s.utf8)), j.object != nil { return ModelExtras(j) }
         }
         return nil
     }

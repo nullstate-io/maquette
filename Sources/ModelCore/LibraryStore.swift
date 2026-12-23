@@ -23,7 +23,6 @@ public struct LibraryData: Codable, Equatable, Sendable {
     public var folders: [String] = []
     public var entries: [LibraryEntry] = []
     public var removed: Set<String> = []       // taken out by hand: a rescan doesn't bring them back
-    public var dismissed: Set<String> = []     // suggested folders turned down
     public var showsScratch: Bool?             // list scratch and test files, too
     public init() {}
 }
@@ -149,19 +148,5 @@ public struct LibraryStore: Sendable {
             }
         }
         return ascending ? s : s.reversed()
-    }
-
-    /// Setpiece's output folders on this Mac, to offer on an empty library.
-    public static func setpieceFolders() -> [String] {
-        let fm = FileManager.default, home = fm.homeDirectoryForCurrentUser
-        var out: [String] = []
-        let scratch = home.appendingPathComponent("work/scratch")
-        for d in (try? fm.contentsOfDirectory(at: scratch, includingPropertiesForKeys: nil)) ?? [] where d.lastPathComponent.lowercased().hasPrefix("setpiece") { out.append(d.appendingPathComponent("out").path) }
-        out += [home.appendingPathComponent("fleet/setpiece/models").path, home.appendingPathComponent("fleet/setpiece/out").path]
-        return out.filter { p in
-            guard let e = fm.enumerator(at: URL(fileURLWithPath: p), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return false }
-            var n = 0; for case let u as URL in e { n += 1; if ModelLoader.canLoad(u) { return true }; if n > 3000 { break } }
-            return false
-        }
     }
 }

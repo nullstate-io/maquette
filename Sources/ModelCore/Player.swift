@@ -24,7 +24,7 @@ public struct ClipEntry: Identifiable, Equatable {
     public static func list(_ m: ModelAsset) -> [ClipEntry] {
         let byName = Dictionary(m.animations.enumerated().map { ($1.name, $0) }, uniquingKeysWith: { a, _ in a })
         return m.animations.enumerated().map { i, a in
-            let x = m.setpiece?.clips[a.name]
+            let x = m.extras?.clips[a.name]
             return ClipEntry(id: i, name: a.name, title: x?.title.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? Naming.pretty(a.name), group: x?.group.map(Naming.pretty) ?? "Clips",
                              loops: x?.loop ?? (x == nil), next: x?.next, prop: x?.prop, events: x?.events ?? [], duration: a.duration, injuredID: byName["injured_" + a.name])
         }

@@ -3,7 +3,7 @@ import ModelCore
 import simd
 
 /// A small armored figure that uses everything the suit files use: rigid plates on joints, a skinned undersuit, a helmet over a dummy head,
-/// dent shapes, wrecked twins, damaged materials, textures, props in sockets, clips with events, and `extras.setpiece` in version 2.
+/// dent shapes, wrecked twins, damaged materials, textures, props in sockets, clips with events, and `extras.maquette` in version 2.
 public enum TestFigure {
     /// Joint pivots in glTF axes (y up, front +z, the wearer's left is +x).
     static let pivots: [(String, String?, V3)] = {
@@ -88,7 +88,7 @@ public enum TestFigure {
         _ = w.node("undersuit_body", ["mesh": w.meshes.count - 1, "skin": 0])
 
         let clips = TestClips.add(to: w, at, pos)
-        if extras { w.nodes[at["root"]!]["extras"] = ["setpiece": TestExtras.make(pos, zones, damage, clips)] }
+        if extras { w.nodes[at["root"]!]["extras"] = ["maquette": TestExtras.make(pos, zones, damage, clips)] }
         return try w.data()
     }
 }

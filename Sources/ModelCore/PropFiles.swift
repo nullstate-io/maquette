@@ -5,10 +5,10 @@ import simd
 /// They are hung from the socket the suit names, so the viewer treats them as if they had been inside all along.
 enum PropFiles {
     static func attach(to m: ModelAsset, beside url: URL) throws {
-        guard let names = m.setpiece?.props.object?.keys.sorted(), !names.isEmpty else { return }
+        guard let names = m.extras?.props.object?.keys.sorted(), !names.isEmpty else { return }
         var added = false
         for n in names where !m.nodes.contains(where: { $0.name.hasPrefix("prop_\(n)") }) {
-            let x = m.setpiece!.props[n], hand = x["hand"].string ?? "right", file = url.deletingLastPathComponent().appendingPathComponent(n + ".glb")
+            let x = m.extras!.props[n], hand = x["hand"].string ?? "right", file = url.deletingLastPathComponent().appendingPathComponent(n + ".glb")
             guard file.standardizedFileURL != url.standardizedFileURL, let socket = m.nodeByName["socket_grip_\(hand)"], FileManager.default.fileExists(atPath: file.path) else { continue }
             do { join(try GLTFLoader.load(file), to: m, under: socket, at: place(x["in_socket"]), name: n); added = true }
             catch { m.notes.append("\(n).glb beside this file can't be used. \(error.localizedDescription)") }

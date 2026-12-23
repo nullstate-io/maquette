@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.5 (2026-12-23)
+- Maquette now has the MIT license. The About window credits its creator, Ian Miles Cheong.
+
 ## 0.2.4 (2026-12-23)
 - First public version, with a guide, a description of the model data and a download.
 - A model's own data is now called `extras.maquette`. The older name, `extras.setpiece`, still works.

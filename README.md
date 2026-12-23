@@ -34,7 +34,7 @@ The armored figure is the test model that comes with the app. The others in the 
 
 You need a Mac with Apple silicon and macOS 15 or later.
 
-**Download:** take `Maquette-0.2.4.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app isn't notarized by Apple, so macOS blocks it the first time. After that first try, open System Settings, go to Privacy & Security, and choose Open Anyway.
+**Download:** take `Maquette-0.2.5.zip` from the [latest release](https://github.com/nullstate-io/maquette/releases/latest), unzip it and move Maquette to Applications. The app isn't notarized by Apple, so macOS blocks it the first time. After that first try, open System Settings, go to Privacy & Security, and choose Open Anyway.
 
 **Or build it yourself**, with Xcode 27 or later:
 
@@ -102,4 +102,8 @@ Swift, SwiftUI and a Metal renderer of its own, with no web view and no third-pa
 
 `swift test` runs everything without putting a window on the screen. `scripts/audit.py model.glb` checks frame times against 60 fps. See the [changelog](CHANGELOG.md) for what's new.
 
-No license has been chosen yet, so all rights are reserved for now.
+## License
+
+Maquette was created by Ian Miles Cheong.
+
+MIT, Copyright (c) 2026 Ian Miles Cheong. See [`LICENSE`](LICENSE).

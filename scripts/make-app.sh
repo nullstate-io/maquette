@@ -12,7 +12,7 @@ swift build -c release --product ViewerApp --scratch-path "$OUT/build" -j 8 > "$
 STAGE="$(mktemp -d "$OUT/stage.XXXXXX")"; trap 'rm -rf "$STAGE"' EXIT
 C="$STAGE/$NAME.app/Contents"; mkdir -p "$C/MacOS" "$C/Resources"
 cp "$OUT/build/release/ViewerApp" "$C/MacOS/$NAME"; strip -S -x "$C/MacOS/$NAME"      # no debug map: it holds this machine's paths
-cp -R Sources/ModelRender/Shaders Resources/Fonts "$C/Resources/"
+cp -R Sources/ModelRender/Shaders Resources/Fonts LICENSE "$C/Resources/"
 # In the temp folder: Xcode's shared icon helper may have been started by a sandboxed job that can't read this one.
 ICON="$(mktemp -d)"; trap 'rm -rf "$STAGE" "$ICON"' EXIT; mkdir "$ICON/out"; cp -R Resources/AppIcon.icon "$ICON/"
 (cd "$ICON" && xcrun actool "$ICON/AppIcon.icon" --compile "$ICON/out" --app-icon AppIcon --platform macosx --minimum-deployment-target 15.0 --output-partial-info-plist "$ICON/icon.plist" --errors --output-format human-readable-text) > "$OUT/icon.log" 2>&1 || { cat "$OUT/icon.log"; exit 1; }
@@ -26,6 +26,7 @@ cat > "$C/Info.plist" <<P
 <key>CFBundleIdentifier</key><string>$ID</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string><key>CFBundleVersion</key><string>$BUILD</string>
 <key>CFBundleIconName</key><string>AppIcon</string><key>CFBundleIconFile</key><string>AppIcon</string>
+<key>NSHumanReadableCopyright</key><string>Created by Ian Miles Cheong. Copyright © 2026 Ian Miles Cheong. MIT License.</string>
 <key>LSMinimumSystemVersion</key><string>15.0</string><key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
 <key>NSHighResolutionCapable</key><true/><key>NSPrincipalClass</key><string>NSApplication</string><key>ATSApplicationFontsPath</key><string>Fonts</string>
 <key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>3D model</string><key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>
